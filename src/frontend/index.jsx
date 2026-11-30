@@ -34,6 +34,82 @@ const testRows = (tests) =>
     ],
   }));
 
+// Labels and colours for the issue-vs-baseline verdicts (see src/diff.js for the rules).
+const IMPACT_LABEL = {
+  regression: 'regression',
+  'newly-flaky': 'newly flaky',
+  'new-failing': 'new, failing',
+  'new-flaky': 'new, flaky',
+  fixed: 'fixed',
+};
+const IMPACT_APPEARANCE = {
+  regression: 'removed',
+  'newly-flaky': 'moved',
+  'new-failing': 'removed',
+  'new-flaky': 'moved',
+  fixed: 'success',
+};
+
+const impactHead = {
+  cells: [
+    { key: 'verdict', content: 'Verdict', width: 16 },
+    { key: 'title', content: 'Test' },
+    { key: 'change', content: 'Baseline → this issue', width: 22 },
+    { key: 'evidence', content: 'Attempts', width: 12 },
+  ],
+};
+
+const impactRows = (tests) =>
+  tests.map((t) => ({
+    key: t.testId,
+    cells: [
+      { key: 'verdict', content: <Lozenge appearance={IMPACT_APPEARANCE[t.verdict]}>{IMPACT_LABEL[t.verdict]}</Lozenge> },
+      { key: 'title', content: t.title },
+      { key: 'change', content: `${t.baseline || 'not run'} → ${t.candidate}` },
+      // Fewer than 3 attempts on the change: the verdict is a hint, not a conclusion.
+      { key: 'evidence', content: t.lowEvidence ? `${t.candidateAttempts} (low evidence)` : String(t.candidateAttempts) },
+    ],
+  }));
+
+/** "Introduced by this issue": what this issue's runs changed compared with the baseline. */
+const ImpactSection = ({ impact, issueKey }) => {
+  const introduced = impact.tests.filter((t) => t.introduced);
+  const fixed = impact.tests.filter((t) => t.verdict === 'fixed');
+  const unchanged = impact.totals.unchanged + impact.totals['new-stable'];
+  return (
+    <Stack space="space.100">
+      <Inline space="space.100" alignBlock="center">
+        <Heading size="xsmall">Introduced by this issue</Heading>
+        <Lozenge appearance={introduced.length > 0 ? 'removed' : 'success'} isBold>
+          {introduced.length > 0 ? `${introduced.length} introduced` : 'nothing introduced'}
+        </Lozenge>
+        {fixed.length > 0 && <Lozenge appearance="success">{`${fixed.length} fixed`}</Lozenge>}
+      </Inline>
+      <Text>
+        {`${impact.candidateRuns} run(s) of ${issueKey} compared with ${impact.baselineRuns} baseline run(s); ${unchanged} test(s) unchanged.`}
+      </Text>
+      {impact.baselineRuns === 0 && (
+        <SectionMessage appearance="warning" title="No baseline yet">
+          <Text>Run the tests on the default branch so this issue's results have something to compare against. Until then every test counts as new.</Text>
+        </SectionMessage>
+      )}
+      {impact.baselineFallback && (
+        <SectionMessage appearance="information" title="Baseline is newer than this issue">
+          <Text>No default-branch runs exist from before this issue started, so the newest baseline runs are used instead.</Text>
+        </SectionMessage>
+      )}
+      {introduced.length > 0 && (
+        <SectionMessage appearance="warning" title="Fix these within this issue">
+          <Text>These tests got worse on this issue's branch. Fix the code or the test before closing the issue.</Text>
+        </SectionMessage>
+      )}
+      {introduced.length + fixed.length > 0 && (
+        <DynamicTable head={impactHead} rows={impactRows([...introduced, ...fixed])} label="Tests changed by this issue" />
+      )}
+    </Stack>
+  );
+};
+
 const runRows = (runs) =>
   runs.map((r) => ({
     key: r.runId,
@@ -89,6 +165,14 @@ const App = () => {
         <Lozenge appearance="success">{`${data.tests.length} tests`}</Lozenge>
       </Inline>
       <Text>{`Latest run: ${latest.counts.passed} passed, ${latest.counts.failed} failed, ${latest.counts.flaky} flaky.`}</Text>
+
+      {data.impact ? (
+        <ImpactSection impact={data.impact} issueKey={data.issueKey} />
+      ) : (
+        !data.usingFallback && (
+          <Text>{`No test runs for this issue yet. Push a branch named after it (for example ${data.issueKey}-short-name) to compare it with the baseline.`}</Text>
+        )
+      )}
 
       {data.linked.length > 0 && (
         <Box>

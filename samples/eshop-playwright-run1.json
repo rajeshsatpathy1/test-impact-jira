@@ -1,7 +1,7 @@
 {
   "config": {
-    "configFile": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\playwright.config.ts",
-    "rootDir": "D:/TAMU_docs/5th_and_beyond/Projects/eShop-flakelens/e2e",
+    "configFile": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-test-impact\\playwright.config.ts",
+    "rootDir": "D:/TAMU_docs/5th_and_beyond/Projects/eShop-test-impact/e2e",
     "forbidOnly": true,
     "fullyParallel": true,
     "globalSetup": null,
@@ -33,12 +33,12 @@
     "quiet": false,
     "projects": [
       {
-        "outputDir": "D:/TAMU_docs/5th_and_beyond/Projects/eShop-flakelens/test-results",
+        "outputDir": "D:/TAMU_docs/5th_and_beyond/Projects/eShop-test-impact/test-results",
         "repeatEach": 1,
         "retries": 2,
         "id": "setup",
         "name": "setup",
-        "testDir": "D:/TAMU_docs/5th_and_beyond/Projects/eShop-flakelens/e2e",
+        "testDir": "D:/TAMU_docs/5th_and_beyond/Projects/eShop-test-impact/e2e",
         "testIgnore": [],
         "testMatch": [
           "**/*.setup.ts"
@@ -46,12 +46,12 @@
         "timeout": 30000
       },
       {
-        "outputDir": "D:/TAMU_docs/5th_and_beyond/Projects/eShop-flakelens/test-results",
+        "outputDir": "D:/TAMU_docs/5th_and_beyond/Projects/eShop-test-impact/test-results",
         "repeatEach": 1,
         "retries": 2,
         "id": "e2e tests logged in",
         "name": "e2e tests logged in",
-        "testDir": "D:/TAMU_docs/5th_and_beyond/Projects/eShop-flakelens/e2e",
+        "testDir": "D:/TAMU_docs/5th_and_beyond/Projects/eShop-test-impact/e2e",
         "testIgnore": [],
         "testMatch": [
           "**/AddItemTest.spec.ts",
@@ -60,12 +60,12 @@
         "timeout": 30000
       },
       {
-        "outputDir": "D:/TAMU_docs/5th_and_beyond/Projects/eShop-flakelens/test-results",
+        "outputDir": "D:/TAMU_docs/5th_and_beyond/Projects/eShop-test-impact/test-results",
         "repeatEach": 1,
         "retries": 2,
         "id": "e2e tests without logged in",
         "name": "e2e tests without logged in",
-        "testDir": "D:/TAMU_docs/5th_and_beyond/Projects/eShop-flakelens/e2e",
+        "testDir": "D:/TAMU_docs/5th_and_beyond/Projects/eShop-test-impact/e2e",
         "testIgnore": [],
         "testMatch": [
           "**/BrowseItemTest.spec.ts"

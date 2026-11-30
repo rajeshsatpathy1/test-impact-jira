@@ -54,13 +54,13 @@ Two keys tie it together: CI posts the **issue key** (from the branch name) and 
 
 | Item | Location |
 |---|---|
-| App folder | `codegeist-app/` |
+| App folder | `test-impact-jira/` |
 | Spec | `SPEC.md`, `IDEA-ANALYSIS.md` |
 | Parser, stats, ingest | `src/parsers/playwright.js`, `src/stats.js`, `src/ingest.js` |
 | Panel read path | `src/queries.js`, `src/resolvers/index.js`, `src/frontend/index.jsx` |
 | Helper scripts | `scripts/new-token.mjs`, `set-forge-token.ps1`, `post-report.ps1` |
 | Sample reports | `samples/eshop-playwright-run1.json`, `eshop-playwright-flaky-repeat6.json` |
-| eShop fork | `Projects/eShop-flakelens`; GitHub rajeshsatpathy1/eShop, branches `main` (workflow) and `ESHOP-1-slow-render` (injected flaky test) |
+| eShop fork | `Projects/eShop-test-impact`; GitHub rajeshsatpathy1/eShop, branches `main` (workflow) and `ESHOP-1-slow-render` (injected flaky test) |
 | App repo | GitHub rajeshsatpathy1/test-impact-jira (private) |
 | Token and web trigger URL | `.env` (git-ignored; never printed) |
 

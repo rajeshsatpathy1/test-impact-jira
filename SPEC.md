@@ -62,7 +62,7 @@ Not possible natively: assigning a Forge `rovo:agent` to a work item. Docs show 
 
 ## Week-by-week (about 5-6 h/week, about 18 h left)
 - **Now to Dec 5:** deploy the count fix; static web trigger; ingest hardening; `issue`/`baseline` params; GitHub Actions workflow in the eShop fork posting to Jira.
-- **Dec 6-12:** diff engine + unit tests; "Introduced by this issue" panel section; Builds API push; scopes added in one deploy.
+- **Dec 6-12:** ~~diff engine + unit tests; "Introduced by this issue" panel section~~ (done 2026-11-30: `src/diff.js`, verified on ESHOP-1); Builds API push; scopes added in one deploy.
 - **Dec 13-19:** Rovo actions + agent (incl. `createFixStory`); release project page; `rovo:mcp` if actions are stable; clean install on a second site; README.
 - **Dec 20-22:** video (one journey: branch -> flaky test introduced -> panel -> release at risk -> agent creates fix story), submission text in the user's own words, install link tested from a second account.
 
@@ -76,4 +76,4 @@ A judge installs via link, sees seeded eShop data, opens an issue showing a test
 - Whether Jira's release page shows failing-build warnings from Builds API data (expected; check after the first push).
 - Whether Builds API data counts toward the Teamwork Graph bonus on its own; plan assumes we must also read the graph.
 - .NET API tests: MTP writes TRX; parser for TRX is post-deadline unless time remains.
-- KVS batch API limits (items per batch) before writing the hardening change.
+- GitHub Actions run in the eShop fork end to end (needs the TEST_IMPACT_URL / TEST_IMPACT_TOKEN secrets).

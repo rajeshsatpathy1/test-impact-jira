@@ -28,7 +28,7 @@ flowchart TD
 | Registered on Devpost | By the user | done |
 | Forge CLI | 14.2.0 (16.0.0 needs Node 22.23.4+, user has 22.12.0) | done |
 | `forge login`, `forge site provision` | Dev site ready, lasts 90 days, one per person | done (by the user) |
-| `forge create codegeist-app` | Jira issue panel, UI Kit (`render: native`), `nodejs24.x`; Developer Space created | done |
+| `forge create codegeist-app` (folder later renamed to `test-impact-jira`) | Jira issue panel, UI Kit (`render: native`), `nodejs24.x`; Developer Space created | done |
 | `forge deploy` | Deployed to `development` | done |
 | `forge install --demo-site` | Installed on the demo site (Jira) | done |
 | Hello World panel visible on a Jira issue | Not checked by the assistant | not verified |
@@ -68,7 +68,7 @@ Idea sketch: ingest Playwright JSON reports, cluster repeat failures, show them 
 ## Where things are
 | Item | Location |
 |---|---|
-| Forge app | `D:\TAMU_docs\5th_and_beyond\Projects\codegeist-app` (`manifest.yml`, `src/frontend/index.jsx`, `src/resolvers/index.js`, `AGENTS.md`) |
+| Forge app | `D:\TAMU_docs\5th_and_beyond\Projects\test-impact-jira` (`manifest.yml`, `src/frontend/index.jsx`, `src/resolvers/index.js`, `AGENTS.md`) |
 | Longer plan | `D:\TAMU_docs\5th_and_beyond\Projects\codegeist-plan.md` |
 | Rules / resources | https://codegeist2026.devpost.com/rules , /resources |
 

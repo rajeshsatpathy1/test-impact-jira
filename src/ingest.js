@@ -23,9 +23,7 @@ const MAX_EXECUTIONS_PER_RUN = 500;
 export function isAuthorized(headers, expectedToken) {
   if (!expectedToken) return false;
   // Header lookup is case-insensitive in practice (Forge lower-cases names), but check both forms.
-  // The old X-FlakeLens-Token name (from before the rename) is still accepted so existing CI keeps working.
-  const provided = (headers && (headers['x-test-impact-token'] || headers['X-Test-Impact-Token']
-    || headers['x-flakelens-token'] || headers['X-Flakelens-Token'])) || [];
+  const provided = (headers && (headers['x-test-impact-token'] || headers['X-Test-Impact-Token'])) || [];
   const value = Array.isArray(provided) ? provided[0] : provided;
   if (typeof value !== 'string') return false;
   // Hash both sides first so timingSafeEqual always compares equal-length buffers.

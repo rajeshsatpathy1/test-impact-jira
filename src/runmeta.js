@@ -50,7 +50,8 @@ export function isBaselineRun({ baseline, branch, issueKey }) {
  * Compact per-test record stored inside a run. Titles and files are stored once per test
  * (in the test stats), not in every run, which keeps a 500-test run around 40 KB instead of
  * risking the 240 KiB storage object limit.
- *   id: test id, s: status, r: retries, d: duration in ms, e: error signature (or null)
+ *   id: test id, s: status, r: retries, d: duration in ms, e: error signature (or null),
+ *   n: attempts in this run (Playwright --repeat-each copies collapsed into one record)
  */
 export function compactExecution(execution) {
   return {
@@ -59,6 +60,7 @@ export function compactExecution(execution) {
     r: execution.retries,
     d: execution.durationMs,
     e: execution.errorSignature,
+    n: execution.repeats || 1,
   };
 }
 

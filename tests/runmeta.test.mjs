@@ -26,8 +26,10 @@ test('baseline: default branches unless overridden or tied to an issue', () => {
 });
 
 test('compact execution keeps only what the diff needs', () => {
-  const c = compactExecution({ testId: 'abc', title: 'T', file: 'f', status: 'flaky', retries: 1, durationMs: 9, errorSignature: 'sig' });
-  assert.deepEqual(c, { id: 'abc', s: 'flaky', r: 1, d: 9, e: 'sig' });
+  const c = compactExecution({ testId: 'abc', title: 'T', file: 'f', status: 'flaky', retries: 1, durationMs: 9, errorSignature: 'sig', repeats: 3 });
+  assert.deepEqual(c, { id: 'abc', s: 'flaky', r: 1, d: 9, e: 'sig', n: 3 });
+  // Reports without --repeat-each count as one attempt.
+  assert.equal(compactExecution({ testId: 'x', status: 'passed' }).n, 1);
 });
 
 test('chunk splits into KVS batch sizes', () => {

@@ -1,6 +1,6 @@
 modules:
   jira:issuePanel:
-    - key: codegeist-app-hello-world-issue-panel
+    - key: test-impact-issue-panel
       resource: main
       resolver:
         function: resolver
