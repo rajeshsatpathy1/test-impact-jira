@@ -1,0 +1,1316 @@
+{
+  "config": {
+    "configFile": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\playwright.config.ts",
+    "rootDir": "D:/TAMU_docs/5th_and_beyond/Projects/eShop-flakelens/e2e",
+    "forbidOnly": true,
+    "fullyParallel": true,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "reporter": [
+      [
+        "html",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "playwright-report/results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 15000
+    },
+    "quiet": false,
+    "projects": [
+      {
+        "outputDir": "D:/TAMU_docs/5th_and_beyond/Projects/eShop-flakelens/test-results",
+        "repeatEach": 1,
+        "retries": 2,
+        "id": "setup",
+        "name": "setup",
+        "testDir": "D:/TAMU_docs/5th_and_beyond/Projects/eShop-flakelens/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.setup.ts"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "D:/TAMU_docs/5th_and_beyond/Projects/eShop-flakelens/test-results",
+        "repeatEach": 6,
+        "retries": 2,
+        "id": "e2e tests logged in",
+        "name": "e2e tests logged in",
+        "testDir": "D:/TAMU_docs/5th_and_beyond/Projects/eShop-flakelens/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/AddItemTest.spec.ts",
+          "**/RemoveItemTest.spec.ts"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "D:/TAMU_docs/5th_and_beyond/Projects/eShop-flakelens/test-results",
+        "repeatEach": 6,
+        "retries": 2,
+        "id": "e2e tests without logged in",
+        "name": "e2e tests without logged in",
+        "testDir": "D:/TAMU_docs/5th_and_beyond/Projects/eShop-flakelens/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/BrowseItemTest.spec.ts",
+          "**/InjectedFlakyBrowseTest.spec.ts"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "shard": null,
+    "updateSnapshots": "missing",
+    "version": "1.42.1",
+    "workers": 1,
+    "webServer": {
+      "command": "dotnet run --project src/eShop.AppHost/eShop.AppHost.csproj",
+      "url": "http://localhost:5045",
+      "reuseExistingServer": false,
+      "stderr": "pipe",
+      "stdout": "pipe",
+      "timeout": 300000
+    }
+  },
+  "suites": [
+    {
+      "title": "login.setup.ts",
+      "file": "login.setup.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Login",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "setup",
+              "projectName": "setup",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "status": "passed",
+                  "duration": 1571,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T01:32:53.841Z",
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "deed6908e1ee4c16d23d-c94b664a6c22b6548ee7",
+          "file": "login.setup.ts",
+          "line": 8,
+          "column": 6
+        }
+      ]
+    },
+    {
+      "title": "AddItemTest.spec.ts",
+      "file": "AddItemTest.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Add item to the cart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "e2e tests logged in",
+              "projectName": "e2e tests logged in",
+              "results": [
+                {
+                  "workerIndex": 16,
+                  "status": "passed",
+                  "duration": 727,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T01:33:23.370Z",
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e364633076b75cc6490f-675561d16e902ce2b99c",
+          "file": "AddItemTest.spec.ts",
+          "line": 3,
+          "column": 5
+        },
+        {
+          "title": "Add item to the cart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "e2e tests logged in",
+              "projectName": "e2e tests logged in",
+              "results": [
+                {
+                  "workerIndex": 17,
+                  "status": "passed",
+                  "duration": 574,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T01:33:25.421Z",
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e364633076b75cc6490f-39739020bee02aa755b6",
+          "file": "AddItemTest.spec.ts",
+          "line": 3,
+          "column": 5
+        },
+        {
+          "title": "Add item to the cart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "e2e tests logged in",
+              "projectName": "e2e tests logged in",
+              "results": [
+                {
+                  "workerIndex": 18,
+                  "status": "passed",
+                  "duration": 571,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T01:33:27.366Z",
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e364633076b75cc6490f-4cf9b38439da71ea2b9a",
+          "file": "AddItemTest.spec.ts",
+          "line": 3,
+          "column": 5
+        },
+        {
+          "title": "Add item to the cart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "e2e tests logged in",
+              "projectName": "e2e tests logged in",
+              "results": [
+                {
+                  "workerIndex": 19,
+                  "status": "passed",
+                  "duration": 580,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T01:33:29.283Z",
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e364633076b75cc6490f-e2ba63a826a761913c9b",
+          "file": "AddItemTest.spec.ts",
+          "line": 3,
+          "column": 5
+        },
+        {
+          "title": "Add item to the cart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "e2e tests logged in",
+              "projectName": "e2e tests logged in",
+              "results": [
+                {
+                  "workerIndex": 20,
+                  "status": "passed",
+                  "duration": 602,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T01:33:31.106Z",
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e364633076b75cc6490f-de2de004326191f23b60",
+          "file": "AddItemTest.spec.ts",
+          "line": 3,
+          "column": 5
+        },
+        {
+          "title": "Add item to the cart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "e2e tests logged in",
+              "projectName": "e2e tests logged in",
+              "results": [
+                {
+                  "workerIndex": 21,
+                  "status": "passed",
+                  "duration": 596,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T01:33:33.038Z",
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e364633076b75cc6490f-e4fc6e7911aa85150ed8",
+          "file": "AddItemTest.spec.ts",
+          "line": 3,
+          "column": 5
+        }
+      ]
+    },
+    {
+      "title": "RemoveItemTest.spec.ts",
+      "file": "RemoveItemTest.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Remove item from cart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "e2e tests logged in",
+              "projectName": "e2e tests logged in",
+              "results": [
+                {
+                  "workerIndex": 16,
+                  "status": "passed",
+                  "duration": 647,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T01:33:24.288Z",
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e53ead4adff8c9681b46-1e083cfa786bc0dd3f4a",
+          "file": "RemoveItemTest.spec.ts",
+          "line": 3,
+          "column": 5
+        },
+        {
+          "title": "Remove item from cart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "e2e tests logged in",
+              "projectName": "e2e tests logged in",
+              "results": [
+                {
+                  "workerIndex": 17,
+                  "status": "passed",
+                  "duration": 657,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T01:33:26.172Z",
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e53ead4adff8c9681b46-fe1d0f6e5ed922cdffc6",
+          "file": "RemoveItemTest.spec.ts",
+          "line": 3,
+          "column": 5
+        },
+        {
+          "title": "Remove item from cart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "e2e tests logged in",
+              "projectName": "e2e tests logged in",
+              "results": [
+                {
+                  "workerIndex": 18,
+                  "status": "passed",
+                  "duration": 641,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T01:33:28.121Z",
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e53ead4adff8c9681b46-ff438bbfe49fa97a5b3a",
+          "file": "RemoveItemTest.spec.ts",
+          "line": 3,
+          "column": 5
+        },
+        {
+          "title": "Remove item from cart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "e2e tests logged in",
+              "projectName": "e2e tests logged in",
+              "results": [
+                {
+                  "workerIndex": 19,
+                  "status": "passed",
+                  "duration": 554,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T01:33:30.038Z",
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e53ead4adff8c9681b46-21dc1cbb393eba66db4a",
+          "file": "RemoveItemTest.spec.ts",
+          "line": 3,
+          "column": 5
+        },
+        {
+          "title": "Remove item from cart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "e2e tests logged in",
+              "projectName": "e2e tests logged in",
+              "results": [
+                {
+                  "workerIndex": 20,
+                  "status": "passed",
+                  "duration": 660,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T01:33:31.888Z",
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e53ead4adff8c9681b46-99aad57b1a2e4e27cbc8",
+          "file": "RemoveItemTest.spec.ts",
+          "line": 3,
+          "column": 5
+        },
+        {
+          "title": "Remove item from cart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "e2e tests logged in",
+              "projectName": "e2e tests logged in",
+              "results": [
+                {
+                  "workerIndex": 21,
+                  "status": "passed",
+                  "duration": 640,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T01:33:33.805Z",
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e53ead4adff8c9681b46-bdb286c6e83501ebacce",
+          "file": "RemoveItemTest.spec.ts",
+          "line": 3,
+          "column": 5
+        }
+      ]
+    },
+    {
+      "title": "BrowseItemTest.spec.ts",
+      "file": "BrowseItemTest.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Browse Items",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "e2e tests without logged in",
+              "projectName": "e2e tests without logged in",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "status": "passed",
+                  "duration": 457,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T01:32:56.163Z",
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a8ae3cfba8f398c4711-1ca0c0880d69108d77d5",
+          "file": "BrowseItemTest.spec.ts",
+          "line": 3,
+          "column": 5
+        },
+        {
+          "title": "Browse Items",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "e2e tests without logged in",
+              "projectName": "e2e tests without logged in",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "status": "passed",
+                  "duration": 396,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T01:33:01.628Z",
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a8ae3cfba8f398c4711-3e2b4a65ec3f21cac144",
+          "file": "BrowseItemTest.spec.ts",
+          "line": 3,
+          "column": 5
+        },
+        {
+          "title": "Browse Items",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "e2e tests without logged in",
+              "projectName": "e2e tests without logged in",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "status": "passed",
+                  "duration": 399,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T01:33:07.377Z",
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a8ae3cfba8f398c4711-2fd61d0769bedf165998",
+          "file": "BrowseItemTest.spec.ts",
+          "line": 3,
+          "column": 5
+        },
+        {
+          "title": "Browse Items",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "e2e tests without logged in",
+              "projectName": "e2e tests without logged in",
+              "results": [
+                {
+                  "workerIndex": 10,
+                  "status": "passed",
+                  "duration": 379,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T01:33:12.646Z",
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a8ae3cfba8f398c4711-3a816b385f7576c5a42f",
+          "file": "BrowseItemTest.spec.ts",
+          "line": 3,
+          "column": 5
+        },
+        {
+          "title": "Browse Items",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "e2e tests without logged in",
+              "projectName": "e2e tests without logged in",
+              "results": [
+                {
+                  "workerIndex": 12,
+                  "status": "passed",
+                  "duration": 377,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T01:33:16.227Z",
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a8ae3cfba8f398c4711-cfe74439be946126a940",
+          "file": "BrowseItemTest.spec.ts",
+          "line": 3,
+          "column": 5
+        },
+        {
+          "title": "Browse Items",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "e2e tests without logged in",
+              "projectName": "e2e tests without logged in",
+              "results": [
+                {
+                  "workerIndex": 14,
+                  "status": "passed",
+                  "duration": 387,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T01:33:19.760Z",
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a8ae3cfba8f398c4711-f106aaba945068240967",
+          "file": "BrowseItemTest.spec.ts",
+          "line": 3,
+          "column": 5
+        }
+      ]
+    },
+    {
+      "title": "InjectedFlakyBrowseTest.spec.ts",
+      "file": "InjectedFlakyBrowseTest.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Browse Items under slow client render [injected-flaky]",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "e2e tests without logged in",
+              "projectName": "e2e tests without logged in",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "status": "failed",
+                  "duration": 1001,
+                  "error": {
+                    "message": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n",
+                    "stack": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n\n    at D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts:22:5",
+                    "location": {
+                      "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                      "column": 5,
+                      "line": 22
+                    },
+                    "snippet": "\u001b[0m \u001b[90m 20 |\u001b[39m   \u001b[36mawait\u001b[39m expect(\u001b[0m\n\u001b[0m \u001b[90m 21 |\u001b[39m     page\u001b[33m.\u001b[39mgetByRole(\u001b[32m'heading'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'Ready for a new adventure?'\u001b[39m })\u001b[0m\n\u001b[0m\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 22 |\u001b[39m   )\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m800\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m    |\u001b[39m     \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 23 |\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 24 |\u001b[39m\u001b[0m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                        "column": 5,
+                        "line": 22
+                      },
+                      "message": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n\n\n\u001b[0m \u001b[90m 20 |\u001b[39m   \u001b[36mawait\u001b[39m expect(\u001b[0m\n\u001b[0m \u001b[90m 21 |\u001b[39m     page\u001b[33m.\u001b[39mgetByRole(\u001b[32m'heading'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'Ready for a new adventure?'\u001b[39m })\u001b[0m\n\u001b[0m\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 22 |\u001b[39m   )\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m800\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m    |\u001b[39m     \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 23 |\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 24 |\u001b[39m\u001b[0m\n\n\u001b[2m    at D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts:22:5\u001b[22m"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T01:32:56.817Z",
+                  "attachments": [],
+                  "errorLocation": {
+                    "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                    "column": 5,
+                    "line": 22
+                  }
+                },
+                {
+                  "workerIndex": 2,
+                  "status": "failed",
+                  "duration": 1208,
+                  "error": {
+                    "message": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n",
+                    "stack": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n\n    at D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts:22:5",
+                    "location": {
+                      "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                      "column": 5,
+                      "line": 22
+                    },
+                    "snippet": "\u001b[0m \u001b[90m 20 |\u001b[39m   \u001b[36mawait\u001b[39m expect(\u001b[0m\n\u001b[0m \u001b[90m 21 |\u001b[39m     page\u001b[33m.\u001b[39mgetByRole(\u001b[32m'heading'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'Ready for a new adventure?'\u001b[39m })\u001b[0m\n\u001b[0m\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 22 |\u001b[39m   )\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m800\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m    |\u001b[39m     \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 23 |\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 24 |\u001b[39m\u001b[0m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                        "column": 5,
+                        "line": 22
+                      },
+                      "message": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n\n\n\u001b[0m \u001b[90m 20 |\u001b[39m   \u001b[36mawait\u001b[39m expect(\u001b[0m\n\u001b[0m \u001b[90m 21 |\u001b[39m     page\u001b[33m.\u001b[39mgetByRole(\u001b[32m'heading'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'Ready for a new adventure?'\u001b[39m })\u001b[0m\n\u001b[0m\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 22 |\u001b[39m   )\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m800\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m    |\u001b[39m     \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 23 |\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 24 |\u001b[39m\u001b[0m\n\n\u001b[2m    at D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts:22:5\u001b[22m"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 1,
+                  "startTime": "2026-11-30T01:32:58.326Z",
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\test-results\\InjectedFlakyBrowseTest-Browse-Items-under-slow-client-render-injected-flaky--e2e-tests-without-logged-in-retry1\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                    "column": 5,
+                    "line": 22
+                  }
+                },
+                {
+                  "workerIndex": 3,
+                  "status": "passed",
+                  "duration": 650,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 2,
+                  "startTime": "2026-11-30T01:33:00.301Z",
+                  "attachments": []
+                }
+              ],
+              "status": "flaky"
+            }
+          ],
+          "id": "894b8364e7c5c0435d7a-50e6125952a7760576f4",
+          "file": "InjectedFlakyBrowseTest.spec.ts",
+          "line": 7,
+          "column": 5
+        },
+        {
+          "title": "Browse Items under slow client render [injected-flaky]",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "e2e tests without logged in",
+              "projectName": "e2e tests without logged in",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "status": "failed",
+                  "duration": 1010,
+                  "error": {
+                    "message": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n",
+                    "stack": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n\n    at D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts:22:5",
+                    "location": {
+                      "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                      "column": 5,
+                      "line": 22
+                    },
+                    "snippet": "\u001b[0m \u001b[90m 20 |\u001b[39m   \u001b[36mawait\u001b[39m expect(\u001b[0m\n\u001b[0m \u001b[90m 21 |\u001b[39m     page\u001b[33m.\u001b[39mgetByRole(\u001b[32m'heading'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'Ready for a new adventure?'\u001b[39m })\u001b[0m\n\u001b[0m\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 22 |\u001b[39m   )\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m800\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m    |\u001b[39m     \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 23 |\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 24 |\u001b[39m\u001b[0m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                        "column": 5,
+                        "line": 22
+                      },
+                      "message": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n\n\n\u001b[0m \u001b[90m 20 |\u001b[39m   \u001b[36mawait\u001b[39m expect(\u001b[0m\n\u001b[0m \u001b[90m 21 |\u001b[39m     page\u001b[33m.\u001b[39mgetByRole(\u001b[32m'heading'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'Ready for a new adventure?'\u001b[39m })\u001b[0m\n\u001b[0m\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 22 |\u001b[39m   )\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m800\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m    |\u001b[39m     \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 23 |\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 24 |\u001b[39m\u001b[0m\n\n\u001b[2m    at D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts:22:5\u001b[22m"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T01:33:02.203Z",
+                  "attachments": [],
+                  "errorLocation": {
+                    "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                    "column": 5,
+                    "line": 22
+                  }
+                },
+                {
+                  "workerIndex": 5,
+                  "status": "failed",
+                  "duration": 1187,
+                  "error": {
+                    "message": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n",
+                    "stack": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n\n    at D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts:22:5",
+                    "location": {
+                      "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                      "column": 5,
+                      "line": 22
+                    },
+                    "snippet": "\u001b[0m \u001b[90m 20 |\u001b[39m   \u001b[36mawait\u001b[39m expect(\u001b[0m\n\u001b[0m \u001b[90m 21 |\u001b[39m     page\u001b[33m.\u001b[39mgetByRole(\u001b[32m'heading'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'Ready for a new adventure?'\u001b[39m })\u001b[0m\n\u001b[0m\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 22 |\u001b[39m   )\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m800\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m    |\u001b[39m     \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 23 |\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 24 |\u001b[39m\u001b[0m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                        "column": 5,
+                        "line": 22
+                      },
+                      "message": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n\n\n\u001b[0m \u001b[90m 20 |\u001b[39m   \u001b[36mawait\u001b[39m expect(\u001b[0m\n\u001b[0m \u001b[90m 21 |\u001b[39m     page\u001b[33m.\u001b[39mgetByRole(\u001b[32m'heading'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'Ready for a new adventure?'\u001b[39m })\u001b[0m\n\u001b[0m\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 22 |\u001b[39m   )\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m800\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m    |\u001b[39m     \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 23 |\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 24 |\u001b[39m\u001b[0m\n\n\u001b[2m    at D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts:22:5\u001b[22m"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 1,
+                  "startTime": "2026-11-30T01:33:03.727Z",
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\test-results\\InjectedFlakyBrowseTest-Browse-Items-under-slow-client-render-injected-flaky--e2e-tests-without-logged-in-retry1-repeat1\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                    "column": 5,
+                    "line": 22
+                  }
+                },
+                {
+                  "workerIndex": 6,
+                  "status": "failed",
+                  "duration": 1055,
+                  "error": {
+                    "message": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n",
+                    "stack": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n\n    at D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts:22:5",
+                    "location": {
+                      "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                      "column": 5,
+                      "line": 22
+                    },
+                    "snippet": "\u001b[0m \u001b[90m 20 |\u001b[39m   \u001b[36mawait\u001b[39m expect(\u001b[0m\n\u001b[0m \u001b[90m 21 |\u001b[39m     page\u001b[33m.\u001b[39mgetByRole(\u001b[32m'heading'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'Ready for a new adventure?'\u001b[39m })\u001b[0m\n\u001b[0m\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 22 |\u001b[39m   )\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m800\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m    |\u001b[39m     \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 23 |\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 24 |\u001b[39m\u001b[0m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                        "column": 5,
+                        "line": 22
+                      },
+                      "message": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n\n\n\u001b[0m \u001b[90m 20 |\u001b[39m   \u001b[36mawait\u001b[39m expect(\u001b[0m\n\u001b[0m \u001b[90m 21 |\u001b[39m     page\u001b[33m.\u001b[39mgetByRole(\u001b[32m'heading'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'Ready for a new adventure?'\u001b[39m })\u001b[0m\n\u001b[0m\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 22 |\u001b[39m   )\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m800\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m    |\u001b[39m     \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 23 |\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 24 |\u001b[39m\u001b[0m\n\n\u001b[2m    at D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts:22:5\u001b[22m"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 2,
+                  "startTime": "2026-11-30T01:33:05.659Z",
+                  "attachments": [],
+                  "errorLocation": {
+                    "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                    "column": 5,
+                    "line": 22
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "894b8364e7c5c0435d7a-0e64ae1ed652fd386814",
+          "file": "InjectedFlakyBrowseTest.spec.ts",
+          "line": 7,
+          "column": 5
+        },
+        {
+          "title": "Browse Items under slow client render [injected-flaky]",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "e2e tests without logged in",
+              "projectName": "e2e tests without logged in",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "status": "failed",
+                  "duration": 973,
+                  "error": {
+                    "message": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n",
+                    "stack": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n\n    at D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts:22:5",
+                    "location": {
+                      "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                      "column": 5,
+                      "line": 22
+                    },
+                    "snippet": "\u001b[0m \u001b[90m 20 |\u001b[39m   \u001b[36mawait\u001b[39m expect(\u001b[0m\n\u001b[0m \u001b[90m 21 |\u001b[39m     page\u001b[33m.\u001b[39mgetByRole(\u001b[32m'heading'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'Ready for a new adventure?'\u001b[39m })\u001b[0m\n\u001b[0m\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 22 |\u001b[39m   )\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m800\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m    |\u001b[39m     \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 23 |\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 24 |\u001b[39m\u001b[0m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                        "column": 5,
+                        "line": 22
+                      },
+                      "message": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n\n\n\u001b[0m \u001b[90m 20 |\u001b[39m   \u001b[36mawait\u001b[39m expect(\u001b[0m\n\u001b[0m \u001b[90m 21 |\u001b[39m     page\u001b[33m.\u001b[39mgetByRole(\u001b[32m'heading'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'Ready for a new adventure?'\u001b[39m })\u001b[0m\n\u001b[0m\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 22 |\u001b[39m   )\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m800\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m    |\u001b[39m     \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 23 |\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 24 |\u001b[39m\u001b[0m\n\n\u001b[2m    at D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts:22:5\u001b[22m"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T01:33:07.951Z",
+                  "attachments": [],
+                  "errorLocation": {
+                    "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                    "column": 5,
+                    "line": 22
+                  }
+                },
+                {
+                  "workerIndex": 8,
+                  "status": "failed",
+                  "duration": 1173,
+                  "error": {
+                    "message": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n",
+                    "stack": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n\n    at D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts:22:5",
+                    "location": {
+                      "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                      "column": 5,
+                      "line": 22
+                    },
+                    "snippet": "\u001b[0m \u001b[90m 20 |\u001b[39m   \u001b[36mawait\u001b[39m expect(\u001b[0m\n\u001b[0m \u001b[90m 21 |\u001b[39m     page\u001b[33m.\u001b[39mgetByRole(\u001b[32m'heading'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'Ready for a new adventure?'\u001b[39m })\u001b[0m\n\u001b[0m\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 22 |\u001b[39m   )\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m800\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m    |\u001b[39m     \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 23 |\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 24 |\u001b[39m\u001b[0m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                        "column": 5,
+                        "line": 22
+                      },
+                      "message": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n\n\n\u001b[0m \u001b[90m 20 |\u001b[39m   \u001b[36mawait\u001b[39m expect(\u001b[0m\n\u001b[0m \u001b[90m 21 |\u001b[39m     page\u001b[33m.\u001b[39mgetByRole(\u001b[32m'heading'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'Ready for a new adventure?'\u001b[39m })\u001b[0m\n\u001b[0m\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 22 |\u001b[39m   )\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m800\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m    |\u001b[39m     \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 23 |\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 24 |\u001b[39m\u001b[0m\n\n\u001b[2m    at D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts:22:5\u001b[22m"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 1,
+                  "startTime": "2026-11-30T01:33:09.406Z",
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\test-results\\InjectedFlakyBrowseTest-Browse-Items-under-slow-client-render-injected-flaky--e2e-tests-without-logged-in-retry1-repeat2\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                    "column": 5,
+                    "line": 22
+                  }
+                },
+                {
+                  "workerIndex": 9,
+                  "status": "passed",
+                  "duration": 657,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 2,
+                  "startTime": "2026-11-30T01:33:11.327Z",
+                  "attachments": []
+                }
+              ],
+              "status": "flaky"
+            }
+          ],
+          "id": "894b8364e7c5c0435d7a-62a5a8feefa5cc9d6339",
+          "file": "InjectedFlakyBrowseTest.spec.ts",
+          "line": 7,
+          "column": 5
+        },
+        {
+          "title": "Browse Items under slow client render [injected-flaky]",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "e2e tests without logged in",
+              "projectName": "e2e tests without logged in",
+              "results": [
+                {
+                  "workerIndex": 10,
+                  "status": "failed",
+                  "duration": 1001,
+                  "error": {
+                    "message": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n",
+                    "stack": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n\n    at D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts:22:5",
+                    "location": {
+                      "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                      "column": 5,
+                      "line": 22
+                    },
+                    "snippet": "\u001b[0m \u001b[90m 20 |\u001b[39m   \u001b[36mawait\u001b[39m expect(\u001b[0m\n\u001b[0m \u001b[90m 21 |\u001b[39m     page\u001b[33m.\u001b[39mgetByRole(\u001b[32m'heading'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'Ready for a new adventure?'\u001b[39m })\u001b[0m\n\u001b[0m\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 22 |\u001b[39m   )\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m800\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m    |\u001b[39m     \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 23 |\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 24 |\u001b[39m\u001b[0m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                        "column": 5,
+                        "line": 22
+                      },
+                      "message": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n\n\n\u001b[0m \u001b[90m 20 |\u001b[39m   \u001b[36mawait\u001b[39m expect(\u001b[0m\n\u001b[0m \u001b[90m 21 |\u001b[39m     page\u001b[33m.\u001b[39mgetByRole(\u001b[32m'heading'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'Ready for a new adventure?'\u001b[39m })\u001b[0m\n\u001b[0m\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 22 |\u001b[39m   )\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m800\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m    |\u001b[39m     \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 23 |\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 24 |\u001b[39m\u001b[0m\n\n\u001b[2m    at D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts:22:5\u001b[22m"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T01:33:13.205Z",
+                  "attachments": [],
+                  "errorLocation": {
+                    "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                    "column": 5,
+                    "line": 22
+                  }
+                },
+                {
+                  "workerIndex": 11,
+                  "status": "passed",
+                  "duration": 765,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 1,
+                  "startTime": "2026-11-30T01:33:14.736Z",
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\test-results\\InjectedFlakyBrowseTest-Browse-Items-under-slow-client-render-injected-flaky--e2e-tests-without-logged-in-retry1-repeat3\\trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "flaky"
+            }
+          ],
+          "id": "894b8364e7c5c0435d7a-2c5c1e90c3afe7e7aaa1",
+          "file": "InjectedFlakyBrowseTest.spec.ts",
+          "line": 7,
+          "column": 5
+        },
+        {
+          "title": "Browse Items under slow client render [injected-flaky]",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "e2e tests without logged in",
+              "projectName": "e2e tests without logged in",
+              "results": [
+                {
+                  "workerIndex": 12,
+                  "status": "failed",
+                  "duration": 985,
+                  "error": {
+                    "message": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n",
+                    "stack": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n\n    at D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts:22:5",
+                    "location": {
+                      "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                      "column": 5,
+                      "line": 22
+                    },
+                    "snippet": "\u001b[0m \u001b[90m 20 |\u001b[39m   \u001b[36mawait\u001b[39m expect(\u001b[0m\n\u001b[0m \u001b[90m 21 |\u001b[39m     page\u001b[33m.\u001b[39mgetByRole(\u001b[32m'heading'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'Ready for a new adventure?'\u001b[39m })\u001b[0m\n\u001b[0m\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 22 |\u001b[39m   )\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m800\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m    |\u001b[39m     \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 23 |\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 24 |\u001b[39m\u001b[0m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                        "column": 5,
+                        "line": 22
+                      },
+                      "message": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n\n\n\u001b[0m \u001b[90m 20 |\u001b[39m   \u001b[36mawait\u001b[39m expect(\u001b[0m\n\u001b[0m \u001b[90m 21 |\u001b[39m     page\u001b[33m.\u001b[39mgetByRole(\u001b[32m'heading'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'Ready for a new adventure?'\u001b[39m })\u001b[0m\n\u001b[0m\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 22 |\u001b[39m   )\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m800\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m    |\u001b[39m     \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 23 |\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 24 |\u001b[39m\u001b[0m\n\n\u001b[2m    at D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts:22:5\u001b[22m"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T01:33:16.803Z",
+                  "attachments": [],
+                  "errorLocation": {
+                    "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                    "column": 5,
+                    "line": 22
+                  }
+                },
+                {
+                  "workerIndex": 13,
+                  "status": "passed",
+                  "duration": 773,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 1,
+                  "startTime": "2026-11-30T01:33:18.290Z",
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\test-results\\InjectedFlakyBrowseTest-Browse-Items-under-slow-client-render-injected-flaky--e2e-tests-without-logged-in-retry1-repeat4\\trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "flaky"
+            }
+          ],
+          "id": "894b8364e7c5c0435d7a-d5bc748341062f1b1cf2",
+          "file": "InjectedFlakyBrowseTest.spec.ts",
+          "line": 7,
+          "column": 5
+        },
+        {
+          "title": "Browse Items under slow client render [injected-flaky]",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "e2e tests without logged in",
+              "projectName": "e2e tests without logged in",
+              "results": [
+                {
+                  "workerIndex": 14,
+                  "status": "failed",
+                  "duration": 991,
+                  "error": {
+                    "message": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n",
+                    "stack": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n\n    at D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts:22:5",
+                    "location": {
+                      "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                      "column": 5,
+                      "line": 22
+                    },
+                    "snippet": "\u001b[0m \u001b[90m 20 |\u001b[39m   \u001b[36mawait\u001b[39m expect(\u001b[0m\n\u001b[0m \u001b[90m 21 |\u001b[39m     page\u001b[33m.\u001b[39mgetByRole(\u001b[32m'heading'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'Ready for a new adventure?'\u001b[39m })\u001b[0m\n\u001b[0m\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 22 |\u001b[39m   )\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m800\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m    |\u001b[39m     \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 23 |\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 24 |\u001b[39m\u001b[0m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                        "column": 5,
+                        "line": 22
+                      },
+                      "message": "Error: \u001b[31mTimed out 800ms waiting for \u001b[39m\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m()\u001b[22m\n\nLocator: getByRole('heading', { name: 'Ready for a new adventure?' })\nExpected: visible\nReceived: hidden\nCall log:\n  \u001b[2m- expect.toBeVisible with timeout 800ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Ready for a new adventure?' })\u001b[22m\n\n\n\u001b[0m \u001b[90m 20 |\u001b[39m   \u001b[36mawait\u001b[39m expect(\u001b[0m\n\u001b[0m \u001b[90m 21 |\u001b[39m     page\u001b[33m.\u001b[39mgetByRole(\u001b[32m'heading'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'Ready for a new adventure?'\u001b[39m })\u001b[0m\n\u001b[0m\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 22 |\u001b[39m   )\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m800\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m    |\u001b[39m     \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 23 |\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[0m \u001b[90m 24 |\u001b[39m\u001b[0m\n\n\u001b[2m    at D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts:22:5\u001b[22m"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T01:33:20.323Z",
+                  "attachments": [],
+                  "errorLocation": {
+                    "file": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\e2e\\InjectedFlakyBrowseTest.spec.ts",
+                    "column": 5,
+                    "line": 22
+                  }
+                },
+                {
+                  "workerIndex": 15,
+                  "status": "passed",
+                  "duration": 798,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 1,
+                  "startTime": "2026-11-30T01:33:21.822Z",
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\TAMU_docs\\5th_and_beyond\\Projects\\eShop-flakelens\\test-results\\InjectedFlakyBrowseTest-Browse-Items-under-slow-client-render-injected-flaky--e2e-tests-without-logged-in-retry1-repeat5\\trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "flaky"
+            }
+          ],
+          "id": "894b8364e7c5c0435d7a-7cdc4c7e30008d608bd7",
+          "file": "InjectedFlakyBrowseTest.spec.ts",
+          "line": 7,
+          "column": 5
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-30T01:32:31.146Z",
+    "duration": 63930.473,
+    "expected": 19,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 5
+  }
+}

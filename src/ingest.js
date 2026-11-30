@@ -1,0 +1,164 @@
+// Ingestion pipeline: authenticate -> parse -> store. Kept separate from the web trigger
+// handler so each step can be tested and so the same logic can be reused by an upload UI later.
+//
+// Storage layout (Forge KVS; keys sort lexicographically, so prefixes work as indexes):
+//   run:<project>:<startedAt>:<runId>          the run with compact per-test results
+//   runidx:<project>:<issueKey>:<startedAt>:<runId>  -> run key   (runs of one issue)
+//   base:<project>:<startedAt>:<runId>         -> run key          (baseline runs)
+//   test:<project>:<testId>                    rolling stats + title for one test
+//
+// Every function returns `{ outcome, ...details }`. `outcome` is one of the static response
+// keys declared for the web trigger in manifest.yml; details only go to the logs.
+import { timingSafeEqual, createHash } from 'node:crypto';
+import { kvs, WhereConditions } from '@forge/kvs';
+import { parsePlaywrightReport } from './parsers/playwright';
+import { updateStats } from './stats';
+import {
+  PROJECT_KEY_PATTERN, cleanText, resolveIssueKey, isBaselineRun, compactExecution, chunk,
+} from './runmeta';
+
+const MAX_EXECUTIONS_PER_RUN = 500;
+
+/** Constant-time token comparison. Fails closed when no token is configured. */
+export function isAuthorized(headers, expectedToken) {
+  if (!expectedToken) return false;
+  const provided = (headers && (headers['x-flakelens-token'] || headers['X-Flakelens-Token'])) || [];
+  const value = Array.isArray(provided) ? provided[0] : provided;
+  if (typeof value !== 'string') return false;
+  // Hash both sides first so timingSafeEqual always compares equal-length buffers.
+  const a = createHash('sha256').update(value).digest();
+  const b = createHash('sha256').update(expectedToken).digest();
+  return timingSafeEqual(a, b);
+}
+
+/** Pick the first value of a query parameter (Forge passes each parameter as an array). */
+function param(queryParameters, name) {
+  const v = queryParameters && queryParameters[name];
+  return Array.isArray(v) ? v[0] : v;
+}
+
+/** Stable id for a run, so re-posting the same report is a no-op instead of double counting. */
+function makeRunId(projectKey, parsed, commit) {
+  return createHash('sha256')
+    .update(`${projectKey}|${parsed.source}|${parsed.startedAt}|${commit}|${JSON.stringify(parsed.counts)}`)
+    .digest('hex')
+    .slice(0, 16);
+}
+
+/**
+ * Update per-test stats with batched storage calls (25 keys per call) instead of two calls
+ * per test, so a large run finishes well inside the web trigger's 55 second limit.
+ * Note: read-modify-write without locking; fine for one CI job per project at a time.
+ */
+async function updateAllStats(projectKey, executions, startedAt) {
+  for (const group of chunk(executions)) {
+    const keys = group.map((e) => `test:${projectKey}:${e.testId}`);
+    const existing = await kvs.batchGet(keys.map((key) => ({ key })));
+    const byKey = new Map((existing.successfulKeys || []).map((item) => [item.key, item.value]));
+
+    const writes = group.map((execution, i) => {
+      const stats = updateStats(byKey.get(keys[i]) || null, execution, startedAt);
+      // Keep the latest readable error for the panel; runs only store the signature.
+      if (execution.errorMessage) stats.lastErrorMessage = execution.errorMessage;
+      return { key: keys[i], value: stats };
+    });
+    const result = await kvs.batchSet(writes);
+    if (result.failedKeys && result.failedKeys.length > 0) {
+      throw new Error(`Failed to store stats for ${result.failedKeys.length} tests`);
+    }
+  }
+}
+
+/** Validate the request, parse the report and store the run, its indexes and per-test stats. */
+export async function ingestPlaywright({ body, queryParameters }) {
+  const projectKey = param(queryParameters, 'project');
+  if (!projectKey || !PROJECT_KEY_PATTERN.test(projectKey)) return { outcome: 'bad-project' };
+
+  const branch = cleanText(param(queryParameters, 'branch'));
+  const commit = cleanText(param(queryParameters, 'commit'));
+  const issueResult = resolveIssueKey({ projectKey, issue: cleanText(param(queryParameters, 'issue')), branch });
+  if (issueResult.error) return { outcome: issueResult.error };
+  const { issueKey } = issueResult;
+  const baseline = isBaselineRun({ baseline: param(queryParameters, 'baseline'), branch, issueKey });
+
+  let report;
+  try {
+    report = JSON.parse(body || '');
+  } catch (e) {
+    return { outcome: 'bad-json' };
+  }
+
+  let parsed;
+  try {
+    parsed = parsePlaywrightReport(report);
+  } catch (e) {
+    return { outcome: 'not-playwright', detail: e.message };
+  }
+  if (parsed.executions.length > MAX_EXECUTIONS_PER_RUN) return { outcome: 'too-large' };
+
+  const runId = makeRunId(projectKey, parsed, commit);
+  const runKey = `run:${projectKey}:${parsed.startedAt}:${runId}`;
+  const run = {
+    runId,
+    projectKey,
+    source: parsed.source,
+    branch,
+    commit,
+    issueKey,
+    baseline,
+    startedAt: parsed.startedAt,
+    durationMs: parsed.durationMs,
+    counts: parsed.counts,
+    executions: parsed.executions.map(compactExecution),
+  };
+
+  try {
+    // FAIL_IF_EXISTS turns a re-post of the same report into a no-op.
+    await kvs.set(runKey, run, { keyPolicy: 'FAIL_IF_EXISTS' });
+  } catch (e) {
+    return { outcome: 'duplicate', runId };
+  }
+
+  // Small index entries let the diff engine read only the runs it needs.
+  const indexes = [];
+  if (issueKey) indexes.push({ key: `runidx:${projectKey}:${issueKey}:${parsed.startedAt}:${runId}`, value: runKey });
+  if (baseline) indexes.push({ key: `base:${projectKey}:${parsed.startedAt}:${runId}`, value: runKey });
+  if (indexes.length > 0) await kvs.batchSet(indexes);
+
+  await updateAllStats(projectKey, parsed.executions, parsed.startedAt);
+
+  return { outcome: 'created', runId, issueKey, baseline, counts: parsed.counts, tests: parsed.executions.length };
+}
+
+/** List every key under a prefix (100 per page, the KVS maximum). */
+async function listKeys(prefix) {
+  const keys = [];
+  let cursor;
+  do {
+    let query = kvs.query().where('key', WhereConditions.beginsWith(prefix)).limit(100);
+    if (cursor) query = query.cursor(cursor);
+    const page = await query.getMany();
+    keys.push(...page.results.map((r) => r.key));
+    cursor = page.nextCursor;
+  } while (cursor);
+  return keys;
+}
+
+/**
+ * Delete all stored data for one project (runs, indexes, test stats). Used to reset demo
+ * data; protected by the same token as ingestion. POST <url>/reset?project=ESHOP
+ */
+export async function resetProject({ queryParameters }) {
+  const projectKey = param(queryParameters, 'project');
+  if (!projectKey || !PROJECT_KEY_PATTERN.test(projectKey)) return { outcome: 'bad-project' };
+
+  let deleted = 0;
+  for (const prefix of ['run:', 'runidx:', 'base:', 'test:']) {
+    const keys = await listKeys(`${prefix}${projectKey}:`);
+    for (const group of chunk(keys)) {
+      await kvs.batchDelete(group.map((key) => ({ key })));
+      deleted += group.length;
+    }
+  }
+  return { outcome: 'reset', projectKey, deleted };
+}

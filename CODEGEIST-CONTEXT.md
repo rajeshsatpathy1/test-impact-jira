@@ -1,0 +1,80 @@
+# Codegeist 2026: context handoff (written 2026-11-29)
+
+## Goal
+Enter Atlassian's Codegeist 2026 hackathon (https://codegeist2026.devpost.com/) with a finished, polished Forge app. Purpose: a portfolio piece for a better job. Budget: about 5-6 h/week, about 18-20 hours total until the deadline.
+
+**Deadline: Tue 2026-12-22, 12:00 pm Pacific.** Plan to submit by the evening of Dec 21.
+
+## Flow
+```mermaid
+flowchart TD
+  A["Read rules and resources"] --> B["Registered on Devpost"]
+  B --> C["Forge CLI 14.2.0 installed"]
+  C --> D["forge login + dev site provisioned"]
+  D --> E["forge create: Jira issue panel"]
+  E --> F["forge deploy to development"]
+  F --> G["forge install --demo-site"]
+  G --> H["NOW: confirm panel, lock idea, write spec"]
+  H --> I["Wk2: core flow"]
+  I --> J["Wk3: Rovo agent, polish"]
+  J --> K["Dec 20-22: video and submit"]
+  style G fill:#cfc
+  style H fill:#ffd
+```
+
+## What is done
+| Step | Result | Status |
+|---|---|---|
+| Registered on Devpost | By the user | done |
+| Forge CLI | 14.2.0 (16.0.0 needs Node 22.23.4+, user has 22.12.0) | done |
+| `forge login`, `forge site provision` | Dev site ready, lasts 90 days, one per person | done (by the user) |
+| `forge create codegeist-app` | Jira issue panel, UI Kit (`render: native`), `nodejs24.x`; Developer Space created | done |
+| `forge deploy` | Deployed to `development` | done |
+| `forge install --demo-site` | Installed on the demo site (Jira) | done |
+| Hello World panel visible on a Jira issue | Not checked by the assistant | not verified |
+
+## Facts from the rules
+- Must be a Forge app (manifest plus at least one module) that integrates Jira, Confluence, JSM, Bitbucket, Teamwork Graph or Rovo.
+- Categories: Apps for Software Teams, Business Teams, Specialized Industries.
+- Bonus prizes, $1,500 x 6 each, stackable with main prizes: Rovo agents (`rovo:agent`, `rovo:agentConnector`, or `rovo:skill`/`rovo:action`); Atlassian MCP (`rovo:mcp`); Teamwork Graph; Marketplace published or submitted.
+- Submission: an installation link judges can use, a public YouTube demo under 5 minutes, chosen category and bonuses, and an explanation of how it meets the tech requirement.
+- Judging, 20% each: technical implementation, design, potential impact, innovation, presentation. Penalizes "shallow wrapper or single hardcoded demo path".
+- Judging runs Jan 5 to Feb 3, 2027; winners about Feb 15.
+
+## Decisions
+| Decision | Why |
+|---|---|
+| Codegeist over QNX, Relate by Neo4j, Cloud9 x JetBrains | Largest reachable pool, 3+ weeks left, rewards a complete product |
+| Stay on Forge CLI 14.2.0 | 16.0.0 refused to run on Node 22.12.0; avoid changing system Node mid-project |
+| Proposed idea: flaky-test triage for Jira (not yet confirmed) | Uses Playwright experience; can target agent and MCP bonus prizes |
+
+Idea sketch: ingest Playwright JSON reports, cluster repeat failures, show them in a Jira issue panel, add a Rovo agent that answers "what is blocking this release?". Alternatives: OpenAPI change-impact checker; release-readiness agent.
+
+## Schedule
+| When | Work |
+|---|---|
+| Week 1 (to Dec 5) | Confirm panel, lock idea, one-page spec |
+| Week 2 (Dec 6-12) | Core flow end to end on seeded data, no agent yet |
+| Week 3 (Dec 13-19) | Rovo agent/action, optional `rovo:mcp`, empty states, clean-install test |
+| Dec 20-22 | Video script and recording, submission text, install link tested from a second account, submit |
+
+## Working rules for the assistant
+- The user does interactive and credential steps themselves (`forge login`, API tokens, consent prompts, `forge install`). Never type tokens.
+- Do not register, submit, post or publish anything without the user's explicit go-ahead.
+- Forge code is JavaScript/TypeScript (the user's strength is C#/.NET, Playwright, OpenAPI, Docker/K8s, ML). Keep scope small; cut features before cutting the demo video.
+- The user writes the demo narration and submission text in their own words. Re-check the AI policy in the full rules first.
+- Run long or interactive commands in the Terminal panel so the user can see and answer them.
+
+## Where things are
+| Item | Location |
+|---|---|
+| Forge app | `D:\TAMU_docs\5th_and_beyond\Projects\codegeist-app` (`manifest.yml`, `src/frontend/index.jsx`, `src/resolvers/index.js`, `AGENTS.md`) |
+| Longer plan | `D:\TAMU_docs\5th_and_beyond\Projects\codegeist-plan.md` |
+| Rules / resources | https://codegeist2026.devpost.com/rules , /resources |
+
+## Not verified / open
+- Hello World panel not seen on a Jira issue yet.
+- Only the first part of the rules page was read; eligibility (section 3) and anything after the project requirements, including any AI policy, still needs reading.
+- Idea not confirmed by the user.
+- Forge Remote (non-JS backend) and Forge LLM pricing not checked.
+- The Dec 26 open-source warm-up PR goal competes for the same hours; the user has not decided.
