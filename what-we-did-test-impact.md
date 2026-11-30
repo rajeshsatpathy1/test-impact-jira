@@ -1,8 +1,8 @@
-# What we did: FlakeLens for Jira (Codegeist 2026)
+# What we did: Test Impact for Jira (Codegeist 2026)
 
 ## Goal
 
-Build FlakeLens, a Forge app that stores CI test results inside Jira, tells flaky tests from real failures, and links them to issues and releases. Deadline: Tue 2026-12-22, 12:00 pm Pacific. The user submits; nothing is submitted on their behalf.
+Build Test Impact, a Forge app that stores CI test results inside Jira, tells flaky tests from real failures, and links them to issues and releases. Deadline: Tue 2026-12-22, 12:00 pm Pacific. The user submits; nothing is submitted on their behalf.
 
 ## Flow
 
@@ -28,7 +28,7 @@ flowchart TD
 | Step | Result | Status |
 |---|---|---|
 | Rules and market research | No AI policy in rules; judges are admins who test one video journey; gap vs Trunk, BuildPulse, Xray, Zephyr found | done |
-| Idea lock and SPEC.md | FlakeLens chosen; data model, weekly plan and cut order written | done |
+| Idea lock and SPEC.md | Test Impact chosen; data model, weekly plan and cut order written | done |
 | eShop demo source | Fork cloned, Playwright run, flaky test injected; two real JSON reports saved in `samples/` | done |
 | Ingest path | Web trigger with shared-token check, Playwright parser, stats and verdict logic; 201, duplicate, 401, 422 all seen | done |
 | Issue panel | Deployed; panel opens from the issue's Apps menu and shows summary, needs-attention table, recent runs | done |
@@ -60,7 +60,8 @@ Two keys tie it together: CI posts the **issue key** (from the branch name) and 
 | Panel read path | `src/queries.js`, `src/resolvers/index.js`, `src/frontend/index.jsx` |
 | Helper scripts | `scripts/new-token.mjs`, `set-forge-token.ps1`, `post-report.ps1` |
 | Sample reports | `samples/eshop-playwright-run1.json`, `eshop-playwright-flaky-repeat6.json` |
-| eShop fork | `Projects/eShop-flakelens`, branch `flakelens-reporter` (uncommitted) |
+| eShop fork | `Projects/eShop-flakelens`; GitHub rajeshsatpathy1/eShop, branches `main` (workflow) and `ESHOP-1-slow-render` (injected flaky test) |
+| App repo | GitHub rajeshsatpathy1/test-impact-jira (private) |
 | Token and web trigger URL | `.env` (git-ignored; never printed) |
 
 ## Not verified / open

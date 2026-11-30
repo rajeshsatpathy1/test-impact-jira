@@ -5,7 +5,7 @@ modules:
       resolver:
         function: resolver
       render: native
-      title: FlakeLens
+      title: Test Impact
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
   webtrigger:
     - key: ingest-webtrigger
@@ -43,7 +43,7 @@ modules:
           - key: unauthorized
             statusCode: 401
             contentType: application/json
-            body: '{"error":"Missing or invalid X-FlakeLens-Token header."}'
+            body: '{"error":"Missing or invalid X-Test-Impact-Token header."}'
           - key: not-found
             statusCode: 404
             contentType: application/json

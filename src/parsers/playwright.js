@@ -77,7 +77,7 @@ function walkSuites(suites, visit, titles = []) {
 }
 
 /**
- * Parse a Playwright JSON report into FlakeLens' normalized shape.
+ * Parse a Playwright JSON report into Test Impact's normalized shape.
  * Throws an Error with a user-readable message when the input is not a Playwright report.
  */
 export function parsePlaywrightReport(report) {

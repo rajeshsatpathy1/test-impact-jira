@@ -1,7 +1,7 @@
-# SPEC: FlakeLens for Jira (revised 2026-11-30)
+# SPEC: Test Impact for Jira (revised 2026-11-30)
 
 **Category:** Apps for Software Teams. **Deadline:** Tue 2026-12-22 12:00 pm PT; aim to submit by evening of Dec 21. The user submits.
-**One line:** CI posts test results to Jira; FlakeLens compares each change against its baseline, shows which regressions and flaky tests an issue introduced, rolls that up per release, and lets a Rovo agent answer "what is blocking this release?".
+**One line:** CI posts test results to Jira; Test Impact compares each change against its baseline, shows which regressions and flaky tests an issue introduced, rolls that up per release, and lets a Rovo agent answer "what is blocking this release?".
 **Users:** QA/dev leads and engineers running automated tests in CI with Jira Cloud.
 **Gap:** Trunk, BuildPulse and Datadog detect flakiness outside Jira; Xray and Zephyr manage tests but do thin failure analysis. Nobody ties a new flaky test to the issue that introduced it and the release it puts at risk (see `IDEA-ANALYSIS.md`).
 
@@ -32,7 +32,7 @@
    Fewer than 3 candidate runs -> shown as "low evidence", never as a hard verdict.
 4. **Issue panel:** "Introduced by this issue" (regressions, newly flaky, new failing tests) above the existing stats and runs.
 5. **Release view (project page):** pick a version; list issues with that fixVersion (JQL) and their unresolved verdicts; release is "at risk" if any remain.
-6. **Rovo agent + actions:** `getIssueTestImpact`, `getReleaseRisk`, `getFlakyTests`, `createFixStory` (agent proposes, user confirms; one story per test, de-duplicated, linked to the source issue, label `flakelens`).
+6. **Rovo agent + actions:** `getIssueTestImpact`, `getReleaseRisk`, `getFlakyTests`, `createFixStory` (agent proposes, user confirms; one story per test, de-duplicated, linked to the source issue, label `test-impact`).
 7. **On version released (`avi:jira:released:version`, confirmed in Forge docs):** snapshot the release report as the next baseline; create fix stories for anything still unresolved.
 
 ## Data model (Forge KVS; summaries only, no raw traces)

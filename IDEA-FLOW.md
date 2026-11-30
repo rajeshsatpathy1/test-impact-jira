@@ -1,4 +1,4 @@
-# Idea flow: FlakeLens for Jira (draft)
+# Idea flow: Test Impact for Jira (draft)
 
 ## End-to-end flow
 ```mermaid
