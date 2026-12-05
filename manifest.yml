@@ -44,6 +44,10 @@ modules:
             statusCode: 400
             contentType: application/json
             body: '{"error":"Query parameter base must be a commit id (7 to 40 hex characters), e.g. from git merge-base."}'
+          - key: bad-pr
+            statusCode: 400
+            contentType: application/json
+            body: '{"error":"Query parameter pr must be a pull request number."}'
           - key: bad-json
             statusCode: 400
             contentType: application/json

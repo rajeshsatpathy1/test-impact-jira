@@ -1,6 +1,6 @@
-# Test Impact: scoping by service, branch base and repo (proposal)
+# Test Impact: scoping by pull request, base, repo and service
 
-Status: proposal, 2026-12-05. Nothing in this document is built yet, except the first row of "What changed already".
+Status, 2026-12-05: pieces A and C are built (3.7.0), empty reports are rejected (3.8.0), piece D slice 1 is in progress, piece B is a proposal.
 
 ## Goal
 An issue's panel should only report what that issue changed:
@@ -112,6 +112,54 @@ flowchart LR
   B2 --> P
 ```
 
+## Piece D: pull requests as the unit
+In most teams the pull request (PR) is where review and merge decisions happen, so it is the natural unit to compare. The Jira issue key stays the link to Jira; the PR becomes the thing whose runs are compared.
+
+### Enterprise flow
+```mermaid
+flowchart LR
+  I["Jira issue KEY-123"] --> B["Branch KEY-123-x"]
+  B --> P["PR into target branch"]
+  P --> C["CI on PR merge commit"]
+  C --> R["Review and required checks"]
+  R --> M["Merge: squash, merge or queue"]
+  M --> T["CI on target branch"]
+```
+
+### How the base works for PRs
+GitHub's `pull_request` event tests a merge commit: the PR's changes on top of the target branch's current tip. So the base is `pull_request.base.sha`, not the merge base. Both cases mean the same thing: **the target-branch commit the tested code is built on**. Matching against the target branch's run of that commit works unchanged. The comparison is computed when the panel opens, so a baseline run that arrives late fixes the panel on the next view.
+
+### What CI sends for a PR run (new fields in bold)
+| Field | GitHub value | Used for |
+|---|---|---|
+| branch | `github.head_ref` (the PR's source branch) | Issue key from the branch name |
+| commit | `github.sha` (the merge commit) | Run identity |
+| base | `github.event.pull_request.base.sha` | Baseline run of that commit |
+| **pr** | `github.event.pull_request.number` | Group runs per PR |
+| **target** | `github.base_ref` | Compare with that branch's runs (main, release/x, develop) |
+| **title** | `github.event.pull_request.title` | More issue keys: `ESHOP-1 ESHOP-2: ...` puts the run on both issues |
+| **prurl** | `github.event.pull_request.html_url` | Link from the panel to the PR |
+
+### Gaps and where they are handled
+| # | Gap | Today | Plan |
+|---|---|---|---|
+| 1 | PR as the unit | an issue's runs in one repo are pooled; two PRs, or an abandoned PR and its replacement, mix | slice 1: group by repo + PR, link to the PR |
+| 2 | PR lifecycle | runs of a closed, unmerged PR still count | slice 2: a `pull_request: closed` job posts closed/merged; closed PRs drop out, merged ones show as landed |
+| 3 | Target branch | baseline is always the default branches | slice 1: baselines kept per branch; a PR into `release/2.3` compares with `release/2.3` runs |
+| 4 | Several issues per PR | one key, from the branch | slice 1: keys from branch and PR title; the run shows on each issue |
+| 5 | Merge queue runs | a queue run holds several PRs | later: recognise queue branches, show them as context, never attribute |
+| 6 | PRs from forks | secrets are withheld, nothing is posted | document the two-step pattern: tests upload an artifact, a trusted `workflow_run` job posts it |
+| 7 | One shared ingest token | every repo uses the site token | later: per-repo tokens or GitHub OIDC verification |
+| 8 | Merge gate | CI only learns "created" | slice 3: static responses `created-clean` / `created-introduced` so a required check can block a merge |
+| 9 | Scale | 500 tests per run, 240 KiB values, ~200-entry read caps | later: sharding or Forge SQL |
+| 10 | Other CI and SCM | GitHub workflow only | parameters are generic; add a Bitbucket Pipelines example |
+
+### Slice 1 rules
+- A run with `pr` is never a baseline run.
+- Issue keys: explicit `issue`, then the branch, then every key in `title` (same project, no duplicates). The run is indexed under each.
+- Baseline runs are indexed per branch. A run with `target` compares with that branch's baseline runs; without `target`, with the default baseline branches as before.
+- On the panel, runs are grouped by repo and PR; runs without a PR (push-based CI) form their own group per repo, as before.
+
 ## Not covered (later)
 - **Repo A's change breaks repo B at runtime:** B's tests on `main` fail after A deploys. This needs B's runs to record which versions of A's services they ran against, then a lookup from that version to the issue that built it. Jira's Builds API, the next planned item, stores the issue-to-commit link, so it becomes possible after that.
 - **Changes that only go through RabbitMQ events** (Ordering publishes, OrderProcessor and Payment react): only covered if written as `dependsOn` in the map.
@@ -120,6 +168,9 @@ flowchart LR
 ## Build order
 | Step | Change | Size |
 |---|---|---|
-| 1 | A + C: `repo` and `base` fields, per-repo baselines, merge-base baseline pick, two extra lines in the workflow | small |
+| 1 (done) | A + C: `repo` and `base` fields, per-repo baselines, merge-base baseline pick, two extra lines in the workflow | small |
 | 2 | B for Playwright: read the map in CI, send `changed`; app splits tests into in scope and outside | medium |
 | 3 | Ingest JUnit or TRX so .NET tests count per service | larger, optional |
+| D1 | PR as the unit: `pr`, `target`, `title`, `prurl`; per-branch baselines; group by repo + PR; workflow on `pull_request` | medium |
+| D2 | PR lifecycle (closed, merged) | small |
+| D3 | Merge gate via static verdict responses | small |

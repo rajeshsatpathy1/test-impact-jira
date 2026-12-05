@@ -87,11 +87,54 @@ export function resolveIssueKey({ projectKey, issue, branch }) {
 }
 
 /**
+ * All Jira issues a run belongs to, in order: the explicit `issue`, the key in the branch name,
+ * then every key of this project in the pull request title ("ESHOP-1 ESHOP-2: fix cart" belongs
+ * to both issues). Duplicates are removed. Returns { issueKeys } or { error: 'bad-issue' }.
+ */
+export function resolveIssueKeys({ projectKey, issue, branch, title }) {
+  const first = resolveIssueKey({ projectKey, issue, branch });
+  if (first.error) return first;
+  const keys = first.issueKey ? [first.issueKey] : [];
+  // When an explicit issue was given, the branch was not looked at; include its key too.
+  if (issue && branch) {
+    const fromBranch = resolveIssueKey({ projectKey, branch }).issueKey;
+    if (fromBranch) keys.push(fromBranch);
+  }
+  if (title) {
+    const pattern = new RegExp(`(?:^|[^A-Za-z0-9])(${projectKey}-[1-9][0-9]*)(?![0-9])`, 'gi');
+    for (const match of title.matchAll(pattern)) keys.push(match[1].toUpperCase());
+  }
+  return { issueKeys: [...new Set(keys)] };
+}
+
+/** Validate the `pr` parameter (a pull request number). Returns { pr } (null when missing) or { error: 'bad-pr' }. */
+export function cleanPr(value) {
+  const text = cleanText(value);
+  if (!text) return { pr: null };
+  return /^[1-9][0-9]{0,8}$/.test(text) ? { pr: Number(text) } : { error: 'bad-pr' };
+}
+
+/** Keep a link only if it is a plain https URL; anything else is dropped (the link is optional). */
+export function cleanUrl(value) {
+  const text = cleanText(value);
+  return text && /^https:\/\/[^\s"'<>]+$/.test(text) ? text : null;
+}
+
+/**
+ * Branch names as storage key parts: keys allow letters, digits and `:._-#` only, and `:` is
+ * our separator, so every other character becomes "#" ("release/2.3" -> "release#2.3").
+ */
+export function branchSlug(branch) {
+  return String(branch || 'unknown').replace(/[^A-Za-z0-9._-]/g, '#');
+}
+
+/**
  * A baseline run is a run of the default branch: the "before" picture that changes are
  * compared against. CI can say so explicitly (`baseline=true|false`); otherwise we treat
- * main/master/trunk/develop as baseline branches.
+ * main/master/trunk/develop as baseline branches. Pull request runs are never baselines.
  */
-export function isBaselineRun({ baseline, branch, issueKey }) {
+export function isBaselineRun({ baseline, branch, issueKey, pr }) {
+  if (pr) return false;
   if (baseline === 'true') return true;
   if (baseline === 'false') return false;
   if (issueKey) return false;

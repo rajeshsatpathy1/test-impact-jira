@@ -2,7 +2,7 @@
 import { kvs, WhereConditions } from '@forge/kvs';
 import { verdictFor } from './stats';
 import { compareRuns, chooseBaseline, currentCandidateRuns } from './diff';
-import { chunk, repoSlug, DEFAULT_REPO } from './runmeta';
+import { chunk, repoSlug, branchSlug, DEFAULT_REPO } from './runmeta';
 
 const MAX_ITEMS = 200; // safety cap so a large project cannot blow the response size
 
@@ -44,10 +44,26 @@ async function loadRuns(runKeys) {
 }
 
 /**
- * Compare an issue's runs with the default branch, separately for each repo the issue has runs
- * in (one story can span several repos). Per repo:
- *  - candidate = the issue's runs on the branch's current base (see currentCandidateRuns)
- *  - baseline  = that repo's default-branch runs up to the base commit (see chooseBaseline)
+ * Baseline index entries for one repo: of one branch when `target` is known (a pull request
+ * into release/2.3 compares with release/2.3), otherwise of every baseline branch of the repo.
+ */
+async function baselineEntries(projectKey, repo, target) {
+  const prefix = target
+    ? `base:${projectKey}:${repoSlug(repo)}:${branchSlug(target)}:`
+    : `base:${projectKey}:${repoSlug(repo)}:`;
+  return (await listEntries(prefix)).map((e) => ({
+    runKey: e.value.runKey,
+    commit: e.value.commit,
+    startedAt: e.value.startedAt || startedAtFromIndexKey(e.key, prefix),
+  }));
+}
+
+/**
+ * Compare an issue's runs with their target branch. Runs are grouped by repo and pull request,
+ * because one story can span several repos and several PRs (or a PR and its replacement).
+ * Runs without a PR (CI on pushed branches) form one group per repo. Per group:
+ *  - candidate = the group's runs on its current base (see currentCandidateRuns)
+ *  - baseline  = the target branch's runs of that base commit (see chooseBaseline)
  * Only the needed runs are loaded. Returns null when the issue has no runs yet.
  */
 async function issueImpact(projectKey, issueKey, tests) {
@@ -55,26 +71,28 @@ async function issueImpact(projectKey, issueKey, tests) {
   if (candIndex.length === 0) return null;
   const allCandidates = await loadRuns(candIndex.map((e) => e.value));
 
-  const byRepo = new Map();
+  const groups = new Map();
   for (const run of allCandidates) {
-    const repo = run.repo || DEFAULT_REPO;
-    byRepo.set(repo, [...(byRepo.get(repo) || []), run]);
+    const key = `${run.repo || DEFAULT_REPO}|${run.pr || ''}`;
+    groups.set(key, [...(groups.get(key) || []), run]);
   }
 
   const titles = new Map(tests.map((t) => [t.testId, { title: t.title, file: t.file }]));
-  const repos = [];
-  for (const [repo, runs] of byRepo) {
+  const results = [];
+  for (const runs of groups.values()) {
     const current = currentCandidateRuns(runs);
-    const basePrefix = `base:${projectKey}:${repoSlug(repo)}:`;
-    const baseIndex = (await listEntries(basePrefix)).map((e) => ({
-      runKey: e.value.runKey,
-      commit: e.value.commit,
-      startedAt: startedAtFromIndexKey(e.key, basePrefix),
-    }));
-    const chosen = chooseBaseline(baseIndex, current.runs, current.base);
+    const latest = current.runs.at(-1);
+    const repo = latest.repo || DEFAULT_REPO;
+    const target = latest.target || null;
+    const chosen = chooseBaseline(await baselineEntries(projectKey, repo, target), current.runs, current.base);
     const baselineRuns = await loadRuns(chosen.entries.map((e) => e.runKey));
-    repos.push({
+    results.push({
       repo,
+      pr: latest.pr || null,
+      prUrl: latest.prUrl || null,
+      prTitle: latest.title || null,
+      branch: latest.branch || null,
+      target,
       base: current.base,
       olderRuns: current.olderRuns,
       baselineMatch: chosen.match,
@@ -82,8 +100,13 @@ async function issueImpact(projectKey, issueKey, tests) {
       ...compareRuns({ baselineRuns, candidateRuns: current.runs, titles }),
     });
   }
-  repos.sort((a, b) => a.repo.localeCompare(b.repo));
-  return { repos, introducedCount: repos.reduce((sum, r) => sum + r.introducedCount, 0) };
+  results.sort((a, b) => a.repo.localeCompare(b.repo) || (a.pr || 0) - (b.pr || 0));
+  return {
+    groups: results,
+    repoCount: new Set(results.map((g) => g.repo)).size,
+    prCount: results.filter((g) => g.pr).length,
+    introducedCount: results.reduce((sum, g) => sum + g.introducedCount, 0),
+  };
 }
 
 /** Newest runs for a project, without the per-test details (those can be large). */
@@ -93,9 +116,11 @@ async function recentRuns(projectKey, limit = 8) {
     .sort((a, b) => String(a.startedAt).localeCompare(String(b.startedAt)))
     .slice(-limit)
     .reverse()
-    .map(({ runId, repo, startedAt, branch, commit, base, issueKey, baseline, counts, durationMs }) => ({
+    .map(({ runId, repo, startedAt, branch, commit, base, pr, target, issueKey, issueKeys, baseline, counts, durationMs }) => ({
       runId, repo: repo || DEFAULT_REPO, startedAt, branch, commit, base: base || null,
-      issueKey: issueKey || null, baseline: Boolean(baseline), counts, durationMs,
+      pr: pr || null, target: target || null,
+      issueKey: issueKey || null, issueKeys: issueKeys || (issueKey ? [issueKey] : []),
+      baseline: Boolean(baseline), counts, durationMs,
     }));
 }
 

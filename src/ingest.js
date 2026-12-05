@@ -3,10 +3,14 @@
 //
 // Storage layout (Forge KVS; keys sort lexicographically, so prefixes work as indexes):
 //   run:<project>:<startedAt>:<runId>          the run with compact per-test results
-//   runidx:<project>:<issueKey>:<startedAt>:<runId>  -> run key   (runs of one issue, any repo)
-//   base:<project>:<repo>:<startedAt>:<runId>  -> { runKey, commit } (baseline runs of one repo)
+//   runidx:<project>:<issueKey>:<startedAt>:<runId>  -> run key   (runs of one issue, any repo;
+//                                                 a run with several issue keys has one per key)
+//   base:<project>:<repo>:<branch>:<startedAt>:<runId>
+//                                              -> { runKey, commit, branch, startedAt }
+//                                                 (baseline runs of one branch of one repo)
 //   test:<project>:<testId>                    rolling stats + title for one test
-// <repo> is the repo slug ("owner#name", or "default" when CI sends no repo).
+// <repo> is the repo slug ("owner#name", or "default" when CI sends no repo); <branch> is the
+// branch slug ("release/2.3" -> "release#2.3").
 //
 // Every function returns `{ outcome, ...details }`. `outcome` is one of the static response
 // keys declared for the web trigger in manifest.yml; details only go to the logs.
@@ -15,8 +19,9 @@ import { kvs, WhereConditions } from '@forge/kvs';
 import { parsePlaywrightReport } from './parsers/playwright';
 import { updateStats } from './stats';
 import {
-  PROJECT_KEY_PATTERN, cleanText, resolveIssueKey, isBaselineRun, compactExecution, chunk,
+  PROJECT_KEY_PATTERN, cleanText, isBaselineRun, compactExecution, chunk,
   cleanRepo, cleanBase, repoSlug, scopeTestId, hasTestResults,
+  resolveIssueKeys, cleanPr, cleanUrl, branchSlug,
 } from './runmeta';
 
 const MAX_EXECUTIONS_PER_RUN = 500;
@@ -80,10 +85,22 @@ export async function ingestPlaywright({ body, queryParameters }) {
 
   const branch = cleanText(param(queryParameters, 'branch'));
   const commit = cleanText(param(queryParameters, 'commit'));
-  const issueResult = resolveIssueKey({ projectKey, issue: cleanText(param(queryParameters, 'issue')), branch });
+  // Pull request context (optional): number, target branch, title and link.
+  const prResult = cleanPr(param(queryParameters, 'pr'));
+  if (prResult.error) return { outcome: prResult.error };
+  const { pr } = prResult;
+  const target = cleanText(param(queryParameters, 'target'));
+  const title = cleanText(param(queryParameters, 'title'));
+  const prUrl = cleanUrl(param(queryParameters, 'prurl'));
+
+  // Issue keys from the explicit issue, the branch name and the PR title.
+  const issueResult = resolveIssueKeys({
+    projectKey, issue: cleanText(param(queryParameters, 'issue')), branch, title,
+  });
   if (issueResult.error) return { outcome: issueResult.error };
-  const { issueKey } = issueResult;
-  const baseline = isBaselineRun({ baseline: param(queryParameters, 'baseline'), branch, issueKey });
+  const { issueKeys } = issueResult;
+  const issueKey = issueKeys[0] || null;
+  const baseline = isBaselineRun({ baseline: param(queryParameters, 'baseline'), branch, issueKey, pr });
   // Which repo the run came from, and the commit its branch is based on (git merge-base).
   const repoResult = cleanRepo(param(queryParameters, 'repo'));
   if (repoResult.error) return { outcome: repoResult.error };
@@ -122,7 +139,12 @@ export async function ingestPlaywright({ body, queryParameters }) {
     branch,
     commit,
     base,
+    pr,
+    target,
+    title,
+    prUrl,
     issueKey,
+    issueKeys,
     baseline,
     startedAt: parsed.startedAt,
     durationMs: parsed.durationMs,
@@ -139,15 +161,20 @@ export async function ingestPlaywright({ body, queryParameters }) {
 
   // Small index entries let the diff engine read only the runs it needs.
   const indexes = [];
-  if (issueKey) indexes.push({ key: `runidx:${projectKey}:${issueKey}:${parsed.startedAt}:${runId}`, value: runKey });
+  for (const key of issueKeys) {
+    indexes.push({ key: `runidx:${projectKey}:${key}:${parsed.startedAt}:${runId}`, value: runKey });
+  }
   if (baseline) {
-    indexes.push({ key: `base:${projectKey}:${repoSlug(repo)}:${parsed.startedAt}:${runId}`, value: { runKey, commit } });
+    indexes.push({
+      key: `base:${projectKey}:${repoSlug(repo)}:${branchSlug(branch)}:${parsed.startedAt}:${runId}`,
+      value: { runKey, commit, branch, startedAt: parsed.startedAt },
+    });
   }
   if (indexes.length > 0) await kvs.batchSet(indexes);
 
   await updateAllStats(projectKey, parsed.executions, parsed.startedAt, repo);
 
-  return { outcome: 'created', runId, repo, base, issueKey, baseline, counts: parsed.counts, tests: parsed.executions.length };
+  return { outcome: 'created', runId, repo, base, pr, target, issueKeys, baseline, counts: parsed.counts, tests: parsed.executions.length };
 }
 
 /** List every key under a prefix (100 per page, the KVS maximum). */

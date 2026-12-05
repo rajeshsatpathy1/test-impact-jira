@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
-  Box, DynamicTable, EmptyState, Heading, Inline, Lozenge, SectionMessage, Spinner, Stack, Text,
+  Box, DynamicTable, Em, EmptyState, Heading, Inline, Link, Lozenge, SectionMessage, Spinner, Stack, Text,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 
@@ -77,67 +77,82 @@ const shortSha = (sha) => (sha ? String(sha).slice(0, 7) : '');
 /** Repo names as shown to people: runs posted without a repo belong to "default". */
 const repoLabel = (repo) => (repo === 'default' ? 'this repository' : repo);
 
+/** "the main branch", "the release/2.3 branch", or "the default branch" when CI did not say. */
+const targetLabel = (target) => (target ? `the ${target} branch` : 'the default branch');
+
 /**
- * One sentence saying what this repo's runs were compared with, so people can trust (or
+ * One sentence saying what this group's runs were compared with, so people can trust (or
  * question) the verdicts. See chooseBaseline in src/diff.js for the matching rules.
  */
-const baselineSentence = (r, issueKey) => {
-  const runs = `${r.candidateRuns} run(s) of ${issueKey}`;
-  if (r.baselineMatch === 'base') {
-    return `${runs} on base ${shortSha(r.base)} compared with ${r.baselineRuns} default-branch run(s) up to that commit.`;
+const baselineSentence = (g, issueKey) => {
+  const runs = `${g.candidateRuns} run(s) of ${g.pr ? `PR #${g.pr}` : issueKey}`;
+  const branch = targetLabel(g.target);
+  if (g.baselineMatch === 'base') {
+    return `${runs} on base ${shortSha(g.base)} compared with ${g.baselineRuns} run(s) of ${branch} at that commit.`;
   }
-  if (r.baselineMatch === 'none') return `${runs}; no default-branch runs to compare with yet.`;
-  return `${runs} compared with ${r.baselineRuns} default-branch run(s) from before this issue started.`;
+  if (g.baselineMatch === 'none') return `${runs}; no runs of ${branch} to compare with yet.`;
+  return `${runs} compared with ${g.baselineRuns} run(s) of ${branch} from before this issue started.`;
 };
 
-/** The comparison for one repo: verdict counts, caveats and the changed tests. */
-const RepoImpact = ({ r, issueKey, showRepo }) => {
-  const introduced = r.tests.filter((t) => t.introduced);
-  const fixed = r.tests.filter((t) => t.verdict === 'fixed');
-  const unchanged = r.totals.unchanged + r.totals['new-stable'];
+/**
+ * Heading for one group: the repo, and for pull request runs a link to the PR and its target,
+ * e.g. "rajeshsatpathy1/eshop · PR #42 → main".
+ */
+const GroupHeading = ({ g, introduced, fixed }) => (
+  <Inline space="space.100" alignBlock="center">
+    <Heading size="xxsmall">{repoLabel(g.repo)}</Heading>
+    {g.pr && (g.prUrl ? <Link href={g.prUrl} openNewTab>{`PR #${g.pr}`}</Link> : <Text>{`PR #${g.pr}`}</Text>)}
+    {g.pr && g.target && <Text>{`→ ${g.target}`}</Text>}
+    <Lozenge appearance={introduced > 0 ? 'removed' : 'success'}>
+      {introduced > 0 ? `${introduced} introduced` : 'nothing introduced'}
+    </Lozenge>
+    {fixed > 0 && <Lozenge appearance="success">{`${fixed} fixed`}</Lozenge>}
+  </Inline>
+);
+
+/** The comparison for one repo and pull request: verdict counts, caveats and the changed tests. */
+const GroupImpact = ({ g, issueKey, showHeading }) => {
+  const introduced = g.tests.filter((t) => t.introduced);
+  const fixed = g.tests.filter((t) => t.verdict === 'fixed');
+  const unchanged = g.totals.unchanged + g.totals['new-stable'];
+  const branch = targetLabel(g.target);
   return (
     <Stack space="space.100">
-      {showRepo && (
-        <Inline space="space.100" alignBlock="center">
-          <Heading size="xxsmall">{repoLabel(r.repo)}</Heading>
-          <Lozenge appearance={introduced.length > 0 ? 'removed' : 'success'}>
-            {introduced.length > 0 ? `${introduced.length} introduced` : 'nothing introduced'}
-          </Lozenge>
-          {fixed.length > 0 && <Lozenge appearance="success">{`${fixed.length} fixed`}</Lozenge>}
-        </Inline>
+      {showHeading && <GroupHeading g={g} introduced={introduced.length} fixed={fixed.length} />}
+      {g.pr && g.prTitle && <Text><Em>{g.prTitle}</Em></Text>}
+      <Text>{`${baselineSentence(g, issueKey)} ${unchanged} test(s) unchanged.`}</Text>
+      {g.olderRuns > 0 && (
+        <Text>{`${g.olderRuns} older run(s) on a previous base are not counted: the code has since been updated from ${branch}.`}</Text>
       )}
-      <Text>{`${baselineSentence(r, issueKey)} ${unchanged} test(s) unchanged.`}</Text>
-      {r.olderRuns > 0 && (
-        <Text>{`${r.olderRuns} older run(s) on a previous base are not counted: the branch has since been updated from the default branch.`}</Text>
-      )}
-      {r.baselineMatch === 'none' && (
+      {g.baselineMatch === 'none' && (
         <SectionMessage appearance="warning" title="No baseline yet">
-          <Text>Run the tests on the default branch so this issue's results have something to compare against. Until then every test counts as new.</Text>
+          <Text>{`Run the tests on ${branch} so these results have something to compare against. Until then every test counts as new.`}</Text>
         </SectionMessage>
       )}
-      {r.base && r.baselineMatch === 'time' && (
+      {g.base && g.baselineMatch === 'time' && (
         <SectionMessage appearance="information" title="Base commit was never tested">
-          <Text>{`No default-branch run exists for base ${shortSha(r.base)}, so runs from before this issue started are used. Changes merged into the default branch since then may show up here.`}</Text>
+          <Text>{`No run of ${branch} exists for base ${shortSha(g.base)}, so runs from before this issue started are used. Changes merged into ${branch} since then may show up here.`}</Text>
         </SectionMessage>
       )}
-      {r.baselineFallback && (
+      {g.baselineFallback && (
         <SectionMessage appearance="information" title="Baseline is newer than this issue">
-          <Text>No default-branch runs exist from before this issue started, so the newest baseline runs are used instead.</Text>
+          <Text>{`No runs of ${branch} exist from before this issue started, so the newest ones are used instead.`}</Text>
         </SectionMessage>
       )}
       {introduced.length + fixed.length > 0 && (
-        <DynamicTable head={impactHead} rows={impactRows([...introduced, ...fixed])} label={`Tests changed by this issue in ${r.repo}`} />
+        <DynamicTable head={impactHead} rows={impactRows([...introduced, ...fixed])} label={`Tests changed in ${g.repo}${g.pr ? ` PR ${g.pr}` : ''}`} />
       )}
     </Stack>
   );
 };
 
 /**
- * "Introduced by this issue": what this issue's runs changed compared with the default branch.
- * One story can have branches in several repos; each repo is compared with its own default branch.
+ * "Introduced by this issue": what this issue's runs changed compared with their target branch.
+ * A story can have pull requests (or pushed branches) in several repos; each group is compared
+ * with its own target branch in its own repo.
  */
 const ImpactSection = ({ impact, issueKey }) => {
-  const multiRepo = impact.repos.length > 1;
+  const several = impact.groups.length > 1;
   return (
     <Stack space="space.150">
       <Inline space="space.100" alignBlock="center">
@@ -145,18 +160,37 @@ const ImpactSection = ({ impact, issueKey }) => {
         <Lozenge appearance={impact.introducedCount > 0 ? 'removed' : 'success'} isBold>
           {impact.introducedCount > 0 ? `${impact.introducedCount} introduced` : 'nothing introduced'}
         </Lozenge>
-        {multiRepo && <Lozenge>{`${impact.repos.length} repos`}</Lozenge>}
+        {impact.prCount > 0 && <Lozenge>{`${impact.prCount} pull request(s)`}</Lozenge>}
+        {impact.repoCount > 1 && <Lozenge>{`${impact.repoCount} repos`}</Lozenge>}
       </Inline>
       {impact.introducedCount > 0 && (
         <SectionMessage appearance="warning" title="Fix these within this issue">
-          <Text>These tests got worse on this issue's branch. Fix the code or the test before closing the issue.</Text>
+          <Text>These tests got worse in this issue's changes. Fix the code or the test before closing the issue.</Text>
         </SectionMessage>
       )}
-      {impact.repos.map((r) => (
-        <RepoImpact key={r.repo} r={r} issueKey={issueKey} showRepo={multiRepo || r.repo !== 'default'} />
+      {impact.groups.map((g) => (
+        <GroupImpact
+          key={`${g.repo}|${g.pr || ''}`}
+          g={g}
+          issueKey={issueKey}
+          showHeading={several || g.repo !== 'default' || Boolean(g.pr)}
+        />
       ))}
     </Stack>
   );
+};
+
+/**
+ * What a run is and what it is attributed to, e.g.
+ * "me/eshop: PR #42 ESHOP-1-x → main (ESHOP-1)", "me/eshop: main (baseline)".
+ */
+const runLabel = (r) => {
+  const repo = r.repo !== 'default' ? `${r.repo}: ` : '';
+  const what = r.pr ? `PR #${r.pr} ${r.branch || ''}${r.target ? ` → ${r.target}` : ''}` : r.branch || '-';
+  let attributed = '';
+  if (r.issueKeys.length > 0) attributed = ` (${r.issueKeys.join(', ')})`;
+  else if (r.baseline) attributed = ' (baseline)';
+  return `${repo}${what}${attributed}`;
 };
 
 const runRows = (runs) =>
@@ -167,7 +201,7 @@ const runRows = (runs) =>
       {
         key: 'branch',
         // Show what the run is attributed to: an issue, a baseline (default branch) run, or just the branch.
-        content: `${r.repo !== 'default' ? `${r.repo}: ` : ''}${r.branch || '-'}${r.issueKey ? ` (${r.issueKey})` : r.baseline ? ' (baseline)' : ''}`,
+        content: runLabel(r),
       },
       { key: 'result', content: `${r.counts.passed} passed, ${r.counts.failed} failed, ${r.counts.flaky} flaky` },
     ],

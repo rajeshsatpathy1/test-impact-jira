@@ -9,7 +9,13 @@
 # -Repo: which repository the run came from (baselines are kept per repo).
 # -Base: the commit the branch is based on (git merge-base origin/main HEAD); it picks the baseline.
 # -BaselineFlag: send baseline=true|false explicitly (normally worked out from the branch name).
+# Pull request runs: -Pr <number> -Target <branch the PR merges into> -Title <PR title> -PrUrl <link>.
+#   .\scripts\post-report.ps1 -File x.json -Branch ESHOP-1-x -Repo me/shop -Pr 11 -Target main -Base 1a2b3c4 -Title 'ESHOP-1: fix'
 param(
+  [string]$Pr,
+  [string]$Target,
+  [string]$Title,
+  [string]$PrUrl,
   [string]$File,
   [string]$Project = 'ESHOP',
   [string]$Branch = 'local',
@@ -41,5 +47,9 @@ if ($Commit) { $query += "&commit=$Commit" }
 if ($Repo) { $query += "&repo=$([uri]::EscapeDataString($Repo))" }
 if ($Base) { $query += "&base=$Base" }
 if ($BaselineFlag) { $query += "&baseline=$BaselineFlag" }
+if ($Pr) { $query += "&pr=$Pr" }
+if ($Target) { $query += "&target=$([uri]::EscapeDataString($Target))" }
+if ($Title) { $query += "&title=$([uri]::EscapeDataString($Title))" }
+if ($PrUrl) { $query += "&prurl=$([uri]::EscapeDataString($PrUrl))" }
 Invoke-RestMethod -Method Post -Uri "$url/playwright?$query" -ContentType 'application/json' `
   -Headers $headers -InFile $File | ConvertTo-Json

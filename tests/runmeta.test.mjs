@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   resolveIssueKey, isBaselineRun, compactExecution, chunk, cleanText,
   cleanRepo, repoSlug, cleanBase, sameCommit, scopeTestId, DEFAULT_REPO, hasTestResults,
+  resolveIssueKeys, cleanPr, cleanUrl, branchSlug,
 } from '../src/runmeta.js';
 
 test('issue key comes from the branch name', () => {
@@ -80,4 +81,34 @@ test('a report counts only when at least one test actually ran', () => {
   assert.equal(hasTestResults([{ status: 'skipped' }, { status: 'skipped' }]), false);
   assert.equal(hasTestResults([{ status: 'skipped' }, { status: 'failed' }]), true);
   assert.equal(hasTestResults(undefined), false);
+});
+
+test('issue keys from branch and pull request title, without duplicates', () => {
+  const keys = (args) => resolveIssueKeys({ projectKey: 'ESHOP', ...args });
+  assert.deepEqual(keys({ branch: 'ESHOP-1-x', title: 'ESHOP-2, eshop-1: fix cart (see ESHOP-30)' }), { issueKeys: ['ESHOP-1', 'ESHOP-2', 'ESHOP-30'] });
+  assert.deepEqual(keys({ branch: 'fix-typo', title: 'Fix typo' }), { issueKeys: [] });
+  // Other projects' keys and keys glued to other text are ignored.
+  assert.deepEqual(keys({ title: 'PLAT-3 and XESHOP-4 and ESHOP-0' }), { issueKeys: [] });
+  // Explicit issue first, then the branch's key.
+  assert.deepEqual(keys({ issue: 'ESHOP-9', branch: 'ESHOP-1-x' }), { issueKeys: ['ESHOP-9', 'ESHOP-1'] });
+  assert.deepEqual(keys({ issue: 'PLAT-1' }), { error: 'bad-issue' });
+});
+
+test('pull request number, link and branch slug', () => {
+  assert.deepEqual(cleanPr(undefined), { pr: null });
+  assert.deepEqual(cleanPr('42'), { pr: 42 });
+  assert.deepEqual(cleanPr('0'), { error: 'bad-pr' });
+  assert.deepEqual(cleanPr('42abc'), { error: 'bad-pr' });
+  assert.equal(cleanUrl('https://github.com/me/shop/pull/42'), 'https://github.com/me/shop/pull/42');
+  assert.equal(cleanUrl('javascript:alert(1)'), null);
+  assert.equal(cleanUrl('http://example.com'), null);
+  assert.equal(branchSlug('release/2.3'), 'release#2.3');
+  assert.equal(branchSlug('main'), 'main');
+  assert.equal(branchSlug(null), 'unknown');
+});
+
+test('pull request runs are never baselines', () => {
+  assert.equal(isBaselineRun({ branch: 'main', pr: 7 }), false);
+  assert.equal(isBaselineRun({ baseline: 'true', pr: 7 }), false);
+  assert.equal(isBaselineRun({ branch: 'main' }), true);
 });
