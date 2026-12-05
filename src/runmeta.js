@@ -114,6 +114,15 @@ export function cleanPr(value) {
   return /^[1-9][0-9]{0,8}$/.test(text) ? { pr: Number(text) } : { error: 'bad-pr' };
 }
 
+/**
+ * Validate the `state` of a pull request event: open (opened or reopened), closed (closed
+ * without merging) or merged. Returns { state } or { error: 'bad-state' }.
+ */
+export function cleanPrState(value) {
+  const state = (cleanText(value) || '').toLowerCase();
+  return ['open', 'closed', 'merged'].includes(state) ? { state } : { error: 'bad-state' };
+}
+
 /** Keep a link only if it is a plain https URL; anything else is dropped (the link is optional). */
 export function cleanUrl(value) {
   const text = cleanText(value);

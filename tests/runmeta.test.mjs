@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   resolveIssueKey, isBaselineRun, compactExecution, chunk, cleanText,
   cleanRepo, repoSlug, cleanBase, sameCommit, scopeTestId, DEFAULT_REPO, hasTestResults,
-  resolveIssueKeys, cleanPr, cleanUrl, branchSlug,
+  resolveIssueKeys, cleanPr, cleanUrl, branchSlug, cleanPrState,
 } from '../src/runmeta.js';
 
 test('issue key comes from the branch name', () => {
@@ -111,4 +111,12 @@ test('pull request runs are never baselines', () => {
   assert.equal(isBaselineRun({ branch: 'main', pr: 7 }), false);
   assert.equal(isBaselineRun({ baseline: 'true', pr: 7 }), false);
   assert.equal(isBaselineRun({ branch: 'main' }), true);
+});
+
+test('pull request event state', () => {
+  assert.deepEqual(cleanPrState('Merged'), { state: 'merged' });
+  assert.deepEqual(cleanPrState('closed'), { state: 'closed' });
+  assert.deepEqual(cleanPrState('open'), { state: 'open' });
+  assert.deepEqual(cleanPrState('deleted'), { error: 'bad-state' });
+  assert.deepEqual(cleanPrState(undefined), { error: 'bad-state' });
 });

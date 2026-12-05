@@ -1,8 +1,8 @@
 // Read side: loads stored runs and per-test stats for the issue panel.
 import { kvs, WhereConditions } from '@forge/kvs';
 import { verdictFor } from './stats';
-import { compareRuns, chooseBaseline, currentCandidateRuns } from './diff';
-import { chunk, repoSlug, branchSlug, DEFAULT_REPO } from './runmeta';
+import { compareRuns, chooseBaseline, currentCandidateRuns, applyPrStates } from './diff';
+import { chunk, repoSlug, branchSlug, sameCommit, DEFAULT_REPO } from './runmeta';
 
 const MAX_ITEMS = 200; // safety cap so a large project cannot blow the response size
 
@@ -84,7 +84,8 @@ async function issueImpact(projectKey, issueKey, tests) {
     const latest = current.runs.at(-1);
     const repo = latest.repo || DEFAULT_REPO;
     const target = latest.target || null;
-    const chosen = chooseBaseline(await baselineEntries(projectKey, repo, target), current.runs, current.base);
+    const entries = await baselineEntries(projectKey, repo, target);
+    const chosen = chooseBaseline(entries, current.runs, current.base);
     const baselineRuns = await loadRuns(chosen.entries.map((e) => e.runKey));
     results.push({
       repo,
@@ -97,15 +98,35 @@ async function issueImpact(projectKey, issueKey, tests) {
       olderRuns: current.olderRuns,
       baselineMatch: chosen.match,
       baselineFallback: chosen.fallback,
+      // Commits the target branch has runs for: used below to say whether a merged PR's
+      // change has been tested on the target yet.
+      testedCommits: entries.map((e) => e.commit).filter(Boolean),
       ...compareRuns({ baselineRuns, candidateRuns: current.runs, titles }),
     });
   }
   results.sort((a, b) => a.repo.localeCompare(b.repo) || (a.pr || 0) - (b.pr || 0));
+
+  // Pull request lifecycle: closed PRs drop out, merged PRs are marked as landed.
+  const prKeys = results.filter((g) => g.pr).map((g) => `pr:${projectKey}:${repoSlug(g.repo)}:${g.pr}`);
+  const states = new Map();
+  for (const batch of chunk(prKeys)) {
+    const found = await kvs.batchGet(batch.map((key) => ({ key })));
+    for (const item of found.successfulKeys || []) {
+      const [, , slug, pr] = item.key.split(':');
+      states.set(`${slug.replace('#', '/')}|${pr}`, item.value);
+    }
+  }
+  const { active, closed, introducedCount } = applyPrStates(results, states);
+  const shown = active.map(({ testedCommits, ...g }) => ({
+    ...g,
+    landedTested: Boolean(g.mergeCommit && testedCommits.some((c) => sameCommit(c, g.mergeCommit))),
+  }));
   return {
-    groups: results,
-    repoCount: new Set(results.map((g) => g.repo)).size,
-    prCount: results.filter((g) => g.pr).length,
-    introducedCount: results.reduce((sum, g) => sum + g.introducedCount, 0),
+    groups: shown,
+    closed,
+    repoCount: new Set(shown.map((g) => g.repo)).size,
+    prCount: shown.filter((g) => g.pr).length,
+    introducedCount,
   };
 }
 

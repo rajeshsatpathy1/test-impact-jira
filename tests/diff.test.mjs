@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  summarizeTest, verdictFor, chooseBaseline, currentCandidateRuns, compareRuns, BASELINE_WINDOW,
+  summarizeTest, verdictFor, chooseBaseline, currentCandidateRuns, compareRuns, applyPrStates, BASELINE_WINDOW,
 } from '../src/diff.js';
 
 const run = (startedAt, executions) => ({ startedAt, executions });
@@ -116,4 +116,23 @@ test('compareRuns: fixed tests and tests only skipped on the change', () => {
   const result = compareRuns({ baselineRuns: baseline, candidateRuns: candidate });
   assert.deepEqual(result.tests.map((t) => [t.testId, t.verdict]), [['a', 'fixed']]);
   assert.equal(result.introducedCount, 0);
+});
+
+test('PR lifecycle: closed PRs drop out, merged ones stay as landed, open is the default', () => {
+  const groups = [
+    { repo: 'me/shop', pr: 1, introducedCount: 1 }, // merged
+    { repo: 'me/shop', pr: 2, introducedCount: 2, prTitle: 'old approach' }, // closed
+    { repo: 'me/shop', pr: 3, introducedCount: 0 }, // no record: open
+    { repo: 'me/shop', pr: null, introducedCount: 4 }, // pushed-branch runs: always active
+  ];
+  const states = new Map([
+    ['me/shop|1', { state: 'merged', mergeCommit: 'abcdef1' }],
+    ['me/shop|2', { state: 'closed' }],
+  ]);
+  const { active, closed, introducedCount } = applyPrStates(groups, states);
+  assert.deepEqual(active.map((g) => [g.pr, g.prState, g.mergeCommit]), [[1, 'merged', 'abcdef1'], [3, 'open', null], [null, null, null]]);
+  assert.deepEqual(closed.map((c) => [c.pr, c.introducedCount, c.prTitle]), [[2, 2, 'old approach']]);
+  assert.equal(introducedCount, 5); // the closed PR's 2 are not counted
+  // A reopened PR is stored as open and counts again.
+  assert.equal(applyPrStates([groups[1]], new Map([['me/shop|2', { state: 'open' }]])).introducedCount, 2);
 });

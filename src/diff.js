@@ -154,3 +154,27 @@ export function compareRuns({ baselineRuns, candidateRuns, titles = new Map() })
     tests,
   };
 }
+
+/**
+ * Apply pull request lifecycle to an issue's comparison groups.
+ * `states` maps "<repo>|<pr>" to a stored PR record { state, mergeCommit }; a PR without a
+ * record is open. Groups without a PR (CI on pushed branches) are always active.
+ *  - closed (not merged): left out of the result and the introduced count. The approach was
+ *    abandoned, so its test results are not this issue's outcome. Listed in `closed` instead.
+ *  - merged: kept, marked as landed with its merge commit.
+ * Returns { active, closed, introducedCount }.
+ */
+export function applyPrStates(groups, states = new Map()) {
+  const active = [];
+  const closed = [];
+  for (const group of groups) {
+    const record = group.pr ? states.get(`${group.repo}|${group.pr}`) : null;
+    const prState = group.pr ? (record && record.state) || 'open' : null;
+    if (prState === 'closed') {
+      closed.push({ repo: group.repo, pr: group.pr, prUrl: group.prUrl, prTitle: group.prTitle, introducedCount: group.introducedCount });
+    } else {
+      active.push({ ...group, prState, mergeCommit: (record && record.mergeCommit) || null });
+    }
+  }
+  return { active, closed, introducedCount: active.reduce((sum, g) => sum + g.introducedCount, 0) };
+}

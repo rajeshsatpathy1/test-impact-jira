@@ -11,7 +11,11 @@
 # -BaselineFlag: send baseline=true|false explicitly (normally worked out from the branch name).
 # Pull request runs: -Pr <number> -Target <branch the PR merges into> -Title <PR title> -PrUrl <link>.
 #   .\scripts\post-report.ps1 -File x.json -Branch ESHOP-1-x -Repo me/shop -Pr 11 -Target main -Base 1a2b3c4 -Title 'ESHOP-1: fix'
+# PR lifecycle (no report file): -PrState open|closed|merged with -Repo and -Pr; -Merge <sha> for merged.
+#   .\scripts\post-report.ps1 -PrState merged -Repo me/shop -Pr 11 -Merge 9f8e7d6
 param(
+  [string]$PrState,
+  [string]$Merge,
   [string]$Pr,
   [string]$Target,
   [string]$Title,
@@ -39,7 +43,13 @@ if ($Reset) {
   Invoke-RestMethod -Method Post -Uri "$url/reset?project=$Project" -Headers $headers | ConvertTo-Json
   return
 }
-if (-not $File) { throw 'Pass -File <report.json> (or -Reset).' }
+if ($PrState) {
+  $q = "project=$Project&repo=$([uri]::EscapeDataString($Repo))&pr=$Pr&state=$PrState"
+  if ($Merge) { $q += "&merge=$Merge" }
+  Invoke-RestMethod -Method Post -Uri "$url/pr-event?$q" -Headers $headers | ConvertTo-Json
+  return
+}
+if (-not $File) { throw 'Pass -File <report.json> (or -Reset, or -PrState).' }
 
 $query = "project=$Project&branch=$([uri]::EscapeDataString($Branch))"
 if ($Issue) { $query += "&issue=$Issue" }

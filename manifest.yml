@@ -20,6 +20,10 @@ modules:
             statusCode: 201
             contentType: application/json
             body: '{"status":"created"}'
+          - key: pr-updated
+            statusCode: 200
+            contentType: application/json
+            body: '{"status":"pr-updated"}'
           - key: duplicate
             statusCode: 200
             contentType: application/json
@@ -48,6 +52,10 @@ modules:
             statusCode: 400
             contentType: application/json
             body: '{"error":"Query parameter pr must be a pull request number."}'
+          - key: bad-state
+            statusCode: 400
+            contentType: application/json
+            body: '{"error":"Query parameter state must be open, closed or merged."}'
           - key: bad-json
             statusCode: 400
             contentType: application/json
@@ -59,7 +67,7 @@ modules:
           - key: not-found
             statusCode: 404
             contentType: application/json
-            body: '{"error":"Supported paths: /playwright, /reset"}'
+            body: '{"error":"Supported paths: /playwright, /pr-event, /reset"}'
           - key: method-not-allowed
             statusCode: 405
             contentType: application/json

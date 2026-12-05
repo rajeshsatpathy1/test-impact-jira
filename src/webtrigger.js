@@ -8,7 +8,7 @@
 // this URL, which is what makes the app eligible for the "Runs on Atlassian" program. The cost:
 // CI only gets a status (created, duplicate, unauthorized, ...), not details such as the run id.
 // Details are written to the app logs instead (`forge logs`).
-import { isAuthorized, ingestPlaywright, resetProject } from './ingest';
+import { isAuthorized, ingestPlaywright, resetProject, recordPrEvent } from './ingest';
 
 export const handler = async (request) => {
   if (request.method !== 'POST') {
@@ -25,6 +25,11 @@ export const handler = async (request) => {
     if (request.userPath === '/playwright') {
       const result = await ingestPlaywright(request);
       console.log('Ingest result', JSON.stringify(result));
+      return { outputKey: result.outcome };
+    }
+    if (request.userPath === '/pr-event') {
+      const result = await recordPrEvent(request);
+      console.log('PR event result', JSON.stringify(result));
       return { outputKey: result.outcome };
     }
     if (request.userPath === '/reset') {

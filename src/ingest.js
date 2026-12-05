@@ -9,6 +9,7 @@
 //                                              -> { runKey, commit, branch, startedAt }
 //                                                 (baseline runs of one branch of one repo)
 //   test:<project>:<testId>                    rolling stats + title for one test
+//   pr:<project>:<repo>:<pr>                   { state, mergeCommit, updatedAt } (PR lifecycle)
 // <repo> is the repo slug ("owner#name", or "default" when CI sends no repo); <branch> is the
 // branch slug ("release/2.3" -> "release#2.3").
 //
@@ -21,7 +22,7 @@ import { updateStats } from './stats';
 import {
   PROJECT_KEY_PATTERN, cleanText, isBaselineRun, compactExecution, chunk,
   cleanRepo, cleanBase, repoSlug, scopeTestId, hasTestResults,
-  resolveIssueKeys, cleanPr, cleanUrl, branchSlug,
+  resolveIssueKeys, cleanPr, cleanUrl, branchSlug, cleanPrState, cleanBase as cleanCommit,
 } from './runmeta';
 
 const MAX_EXECUTIONS_PER_RUN = 500;
@@ -177,6 +178,30 @@ export async function ingestPlaywright({ body, queryParameters }) {
   return { outcome: 'created', runId, repo, base, pr, target, issueKeys, baseline, counts: parsed.counts, tests: parsed.executions.length };
 }
 
+/**
+ * Record a pull request's lifecycle: CI posts this when a PR is closed, merged or reopened.
+ *   POST <url>/pr-event?project=ESHOP&repo=owner/name&pr=42&state=merged&merge=<sha>
+ * Closed PRs drop out of the issue panel (an abandoned approach is not this issue's result);
+ * merged PRs are shown as landed. No PR record means the PR is open. No report body is needed.
+ */
+export async function recordPrEvent({ queryParameters }) {
+  const projectKey = param(queryParameters, 'project');
+  if (!projectKey || !PROJECT_KEY_PATTERN.test(projectKey)) return { outcome: 'bad-project' };
+  const repoResult = cleanRepo(param(queryParameters, 'repo'));
+  if (repoResult.error) return { outcome: repoResult.error };
+  const prResult = cleanPr(param(queryParameters, 'pr'));
+  if (prResult.error || !prResult.pr) return { outcome: 'bad-pr' };
+  const stateResult = cleanPrState(param(queryParameters, 'state'));
+  if (stateResult.error) return { outcome: stateResult.error };
+  // The merge commit (optional, merged PRs only) lets the panel say whether the target branch
+  // has already tested the landed change. An invalid id is ignored rather than rejected.
+  const mergeCommit = stateResult.state === 'merged' ? cleanCommit(param(queryParameters, 'merge')).base || null : null;
+
+  const key = `pr:${projectKey}:${repoSlug(repoResult.repo)}:${prResult.pr}`;
+  await kvs.set(key, { state: stateResult.state, mergeCommit, updatedAt: new Date().toISOString() });
+  return { outcome: 'pr-updated', key, state: stateResult.state, mergeCommit };
+}
+
 /** List every key under a prefix (100 per page, the KVS maximum). */
 async function listKeys(prefix) {
   const keys = [];
@@ -200,7 +225,7 @@ export async function resetProject({ queryParameters }) {
   if (!projectKey || !PROJECT_KEY_PATTERN.test(projectKey)) return { outcome: 'bad-project' };
 
   let deleted = 0;
-  for (const prefix of ['run:', 'runidx:', 'base:', 'test:']) {
+  for (const prefix of ['run:', 'runidx:', 'base:', 'test:', 'pr:']) {
     const keys = await listKeys(`${prefix}${projectKey}:`);
     for (const group of chunk(keys)) {
       await kvs.batchDelete(group.map((key) => ({ key })));

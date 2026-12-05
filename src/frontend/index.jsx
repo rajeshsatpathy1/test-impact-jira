@@ -103,6 +103,7 @@ const GroupHeading = ({ g, introduced, fixed }) => (
     <Heading size="xxsmall">{repoLabel(g.repo)}</Heading>
     {g.pr && (g.prUrl ? <Link href={g.prUrl} openNewTab>{`PR #${g.pr}`}</Link> : <Text>{`PR #${g.pr}`}</Text>)}
     {g.pr && g.target && <Text>{`→ ${g.target}`}</Text>}
+    {g.prState === 'merged' && <Lozenge appearance="new">merged</Lozenge>}
     <Lozenge appearance={introduced > 0 ? 'removed' : 'success'}>
       {introduced > 0 ? `${introduced} introduced` : 'nothing introduced'}
     </Lozenge>
@@ -120,6 +121,12 @@ const GroupImpact = ({ g, issueKey, showHeading }) => {
     <Stack space="space.100">
       {showHeading && <GroupHeading g={g} introduced={introduced.length} fixed={fixed.length} />}
       {g.pr && g.prTitle && <Text><Em>{g.prTitle}</Em></Text>}
+      {g.prState === 'merged' && (
+        <Text>
+          {`Landed in ${branch}${g.mergeCommit ? ` as ${shortSha(g.mergeCommit)}` : ''}. `
+            + (g.landedTested ? 'It has been tested there since.' : 'It has not been tested there yet.')}
+        </Text>
+      )}
       <Text>{`${baselineSentence(g, issueKey)} ${unchanged} test(s) unchanged.`}</Text>
       {g.olderRuns > 0 && (
         <Text>{`${g.olderRuns} older run(s) on a previous base are not counted: the code has since been updated from ${branch}.`}</Text>
@@ -147,6 +154,23 @@ const GroupImpact = ({ g, issueKey, showHeading }) => {
 };
 
 /**
+ * Pull requests closed without merging: their runs are not counted (the approach was dropped),
+ * but they are listed so nobody wonders where the results went.
+ */
+const ClosedPrs = ({ closed }) => (
+  <Stack space="space.050">
+    <Heading size="xxsmall">Closed without merging (not counted)</Heading>
+    {closed.map((c) => (
+      <Inline key={`${c.repo}|${c.pr}`} space="space.100" alignBlock="center">
+        {c.prUrl ? <Link href={c.prUrl} openNewTab>{`PR #${c.pr}`}</Link> : <Text>{`PR #${c.pr}`}</Text>}
+        <Text>{`${repoLabel(c.repo)}${c.prTitle ? `: ${c.prTitle}` : ''}`}</Text>
+        {c.introducedCount > 0 && <Lozenge>{`had ${c.introducedCount} introduced`}</Lozenge>}
+      </Inline>
+    ))}
+  </Stack>
+);
+
+/**
  * "Introduced by this issue": what this issue's runs changed compared with their target branch.
  * A story can have pull requests (or pushed branches) in several repos; each group is compared
  * with its own target branch in its own repo.
@@ -168,6 +192,7 @@ const ImpactSection = ({ impact, issueKey }) => {
           <Text>These tests got worse in this issue's changes. Fix the code or the test before closing the issue.</Text>
         </SectionMessage>
       )}
+      {impact.groups.length === 0 && <Text>No open or merged pull requests for this issue.</Text>}
       {impact.groups.map((g) => (
         <GroupImpact
           key={`${g.repo}|${g.pr || ''}`}
@@ -176,6 +201,7 @@ const ImpactSection = ({ impact, issueKey }) => {
           showHeading={several || g.repo !== 'default' || Boolean(g.pr)}
         />
       ))}
+      {impact.closed.length > 0 && <ClosedPrs closed={impact.closed} />}
     </Stack>
   );
 };
