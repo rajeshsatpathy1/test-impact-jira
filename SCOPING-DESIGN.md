@@ -1,6 +1,6 @@
 # Test Impact: scoping by pull request, base, repo and service
 
-Status, 2026-12-05: pieces A and C are built (3.7.0), empty reports are rejected (3.8.0), piece D slice 1 is in progress, piece B is a proposal.
+Status, 2026-12-05: pieces A and C are built (3.7.0), empty reports are rejected (3.8.0), piece D slices 1-3 are built and tested from GitHub Actions (3.9.0-3.12.0), piece B is a proposal.
 
 ## Goal
 An issue's panel should only report what that issue changed:
@@ -171,6 +171,6 @@ GitHub's `pull_request` event tests a merge commit: the PR's changes on top of t
 | 1 (done) | A + C: `repo` and `base` fields, per-repo baselines, merge-base baseline pick, two extra lines in the workflow | small |
 | 2 | B for Playwright: read the map in CI, send `changed`; app splits tests into in scope and outside | medium |
 | 3 | Ingest JUnit or TRX so .NET tests count per service | larger, optional |
-| D1 | PR as the unit: `pr`, `target`, `title`, `prurl`; per-branch baselines; group by repo + PR; workflow on `pull_request` | medium |
-| D2 | PR lifecycle (closed, merged) | small |
-| D3 | Merge gate via static verdict responses | small |
+| D1 (done) | PR as the unit: `pr`, `target`, `title`, `prurl`; per-branch baselines; group by repo + PR; workflow on `pull_request` | medium |
+| D2 (done) | PR lifecycle (closed, merged): `/pr-event`, closed PRs not counted, merged shown as landed | small |
+| D3 (done) | Merge gate: uploads answer 201 with `"verdict":"clean"` or `"introduced"`; a separate `test-impact-gate` job fails on introduced and only warns when there is no verdict | small |
