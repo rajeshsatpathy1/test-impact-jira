@@ -1,10 +1,62 @@
 // Pure helpers that describe a run: which issue it belongs to, whether it is a baseline run,
 // and the compact shape we store. No Forge imports, so these are unit tested with plain Node.
+import { createHash } from 'node:crypto';
 
 export const PROJECT_KEY_PATTERN = /^[A-Z][A-Z0-9_]{1,9}$/;
 const ISSUE_KEY_PATTERN = /^[A-Z][A-Z0-9_]{1,9}-[1-9][0-9]*$/;
 const DEFAULT_BRANCHES = ['main', 'master', 'trunk', 'develop'];
 const MAX_TEXT = 200; // branch names and commit ids longer than this are cut
+
+// Runs posted without a `repo` parameter belong to this repo, so old CI setups keep working.
+export const DEFAULT_REPO = 'default';
+const REPO_PATTERN = /^[a-z0-9._-]{1,100}(\/[a-z0-9._-]{1,100})?$/;
+const COMMIT_PATTERN = /^[0-9a-f]{7,40}$/;
+
+/**
+ * Validate the `repo` parameter, e.g. "owner/name" or "name" (stored lower case).
+ * Missing means DEFAULT_REPO. Returns { repo } or { error: 'bad-repo' }.
+ */
+export function cleanRepo(value) {
+  const text = cleanText(value);
+  if (!text) return { repo: DEFAULT_REPO };
+  const repo = text.toLowerCase();
+  return REPO_PATTERN.test(repo) ? { repo } : { error: 'bad-repo' };
+}
+
+/** Storage keys allow letters, digits and `:._-#` only, so "owner/name" is stored as "owner#name". */
+export function repoSlug(repo) {
+  return repo.replace('/', '#');
+}
+
+/**
+ * Validate the `base` parameter: the commit the branch is based on (git merge-base with the
+ * default branch), 7 to 40 hex characters. Returns { base } (null when missing) or { error: 'bad-base' }.
+ */
+export function cleanBase(value) {
+  const text = cleanText(value);
+  if (!text) return { base: null };
+  const base = text.toLowerCase();
+  return COMMIT_PATTERN.test(base) ? { base } : { error: 'bad-base' };
+}
+
+/** True when two commit ids name the same commit; a short id matches a longer one it starts. */
+export function sameCommit(a, b) {
+  if (!a || !b) return false;
+  const x = String(a).toLowerCase();
+  const y = String(b).toLowerCase();
+  if (Math.min(x.length, y.length) < 7) return false;
+  return x.startsWith(y) || y.startsWith(x);
+}
+
+/**
+ * Test ids are hashes of file, title and Playwright project. Two repos can have the same spec
+ * file and title, so tests from a named repo get an id that includes the repo. Tests from
+ * DEFAULT_REPO keep their plain id, so data posted before repos existed stays valid.
+ */
+export function scopeTestId(testId, repo) {
+  if (!repo || repo === DEFAULT_REPO) return testId;
+  return createHash('sha256').update(`${repo}|${testId}`).digest('hex').slice(0, 12);
+}
 
 /** Trim free text from query parameters so a caller cannot store huge strings. */
 export function cleanText(value) {

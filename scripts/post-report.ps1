@@ -4,13 +4,20 @@
 #   .\scripts\post-report.ps1 -File samples\eshop-playwright-run1.json -Branch main
 #   .\scripts\post-report.ps1 -File samples\eshop-playwright-flaky-repeat6.json -Branch ESHOP-1-slow-render
 #   .\scripts\post-report.ps1 -Reset            # deletes all stored data for -Project (demo reset)
+#   .\scripts\post-report.ps1 -File samples\x.json -Branch ESHOP-1-x -Repo me/shop -Base 1a2b3c4 -Commit 9f8e7d6
 # The issue key is taken from the branch name unless -Issue is given.
+# -Repo: which repository the run came from (baselines are kept per repo).
+# -Base: the commit the branch is based on (git merge-base origin/main HEAD); it picks the baseline.
+# -BaselineFlag: send baseline=true|false explicitly (normally worked out from the branch name).
 param(
   [string]$File,
   [string]$Project = 'ESHOP',
   [string]$Branch = 'local',
   [string]$Issue,
   [string]$Commit,
+  [string]$Repo,
+  [string]$Base,
+  [string]$BaselineFlag,
   [switch]$Reset
 )
 $envFile = Join-Path $PSScriptRoot '..\.env'
@@ -31,5 +38,8 @@ if (-not $File) { throw 'Pass -File <report.json> (or -Reset).' }
 $query = "project=$Project&branch=$([uri]::EscapeDataString($Branch))"
 if ($Issue) { $query += "&issue=$Issue" }
 if ($Commit) { $query += "&commit=$Commit" }
+if ($Repo) { $query += "&repo=$([uri]::EscapeDataString($Repo))" }
+if ($Base) { $query += "&base=$Base" }
+if ($BaselineFlag) { $query += "&baseline=$BaselineFlag" }
 Invoke-RestMethod -Method Post -Uri "$url/playwright?$query" -ContentType 'application/json' `
   -Headers $headers -InFile $File | ConvertTo-Json

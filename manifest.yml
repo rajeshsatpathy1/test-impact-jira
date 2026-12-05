@@ -36,6 +36,14 @@ modules:
             statusCode: 400
             contentType: application/json
             body: '{"error":"Query parameter issue must be an issue key in the same project, like ESHOP-12."}'
+          - key: bad-repo
+            statusCode: 400
+            contentType: application/json
+            body: '{"error":"Query parameter repo must look like owner/name (letters, digits, dot, dash, underscore)."}'
+          - key: bad-base
+            statusCode: 400
+            contentType: application/json
+            body: '{"error":"Query parameter base must be a commit id (7 to 40 hex characters), e.g. from git merge-base."}'
           - key: bad-json
             statusCode: 400
             contentType: application/json

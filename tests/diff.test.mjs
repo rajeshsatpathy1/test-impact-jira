@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { summarizeTest, verdictFor, pickBaselineRuns, compareRuns, BASELINE_WINDOW } from '../src/diff.js';
+import {
+  summarizeTest, verdictFor, chooseBaseline, currentCandidateRuns, compareRuns, BASELINE_WINDOW,
+} from '../src/diff.js';
 
 const run = (startedAt, executions) => ({ startedAt, executions });
 const ex = (id, s, n = 1) => ({ id, s, n });
@@ -29,16 +31,64 @@ test('verdict rules', () => {
   assert.equal(verdictFor(null, s('stable')), 'new-stable');
 });
 
-test('baseline uses runs before the issue started, newest first window', () => {
-  const base = Array.from({ length: 15 }, (_, i) => run(`2026-11-${String(i + 1).padStart(2, '0')}`, []));
-  const picked = pickBaselineRuns(base, [run('2026-11-13', [])]);
-  assert.equal(picked.fallback, false);
-  assert.equal(picked.runs.length, BASELINE_WINDOW);
-  assert.equal(picked.runs.at(-1).startedAt, '2026-11-12');
-  // No baseline before the issue: fall back to the newest baseline runs, flagged.
-  const late = pickBaselineRuns([run('2026-11-20', [])], [run('2026-11-01', [])]);
-  assert.deepEqual([late.runs.length, late.fallback], [1, true]);
-  assert.deepEqual(pickBaselineRuns([], [run('2026-11-01', [])]), { runs: [], fallback: false });
+// Baseline index entries as queries.js builds them.
+const entry = (startedAt, commit) => ({ runKey: `run:${startedAt}`, startedAt, commit });
+
+test('chooseBaseline: the base commit picks the default-branch runs to compare with', () => {
+  const entries = Array.from({ length: 15 }, (_, i) => entry(`2026-11-${String(i + 1).padStart(2, '0')}`, `c0ffee${String(i).padStart(2, '0')}`));
+  // Branch based on the commit of day 12; its runs happen later, after main moved on.
+  const picked = chooseBaseline(entries, [run('2026-11-20', [])], 'c0ffee11aaaa');
+  assert.equal(picked.match, 'base');
+  // Only the base commit's own runs: older ones may predate another issue's merged change.
+  assert.deepEqual(picked.entries.map((e) => e.startedAt), ['2026-11-12']);
+  // A re-run of the same commit adds evidence.
+  const rerun = chooseBaseline([...entries, entry('2026-11-16', 'c0ffee11')], [run('2026-11-20', [])], 'c0ffee11');
+  assert.equal(rerun.entries.length, 2);
+  assert.ok(BASELINE_WINDOW >= 2);
+  // Short and long ids of the same commit match each other.
+  assert.equal(chooseBaseline(entries, [run('2026-11-20', [])], 'c0ffee03').entries.at(-1).startedAt, '2026-11-04');
+});
+
+test('chooseBaseline: without a tested base, use time; then newest; then nothing', () => {
+  const entries = [entry('2026-11-01', 'aaaaaaa'), entry('2026-11-05', 'bbbbbbb')];
+  const untested = chooseBaseline(entries, [run('2026-11-03', [])], 'ccccccc');
+  assert.deepEqual([untested.match, untested.entries.map((e) => e.startedAt)], ['time', ['2026-11-01']]);
+  const noBase = chooseBaseline(entries, [run('2026-11-09', [])], null);
+  assert.deepEqual([noBase.match, noBase.entries.length], ['time', 2]);
+  const late = chooseBaseline([entry('2026-11-20', 'ddddddd')], [run('2026-11-01', [])], null);
+  assert.deepEqual([late.match, late.fallback], ['newest', true]);
+  assert.deepEqual(chooseBaseline([], [run('2026-11-01', [])], 'ccccccc'), { entries: [], match: 'none', fallback: false });
+});
+
+test('currentCandidateRuns: only runs on the newest base count', () => {
+  const runs = [
+    { startedAt: '1', base: 'aaaaaaa1' },
+    { startedAt: '2', base: 'aaaaaaa1' },
+    { startedAt: '3', base: 'bbbbbbb2' }, // branch merged the default branch again
+    { startedAt: '4', base: 'bbbbbbb2ffff' },
+  ];
+  const current = currentCandidateRuns(runs);
+  assert.deepEqual([current.runs.map((r) => r.startedAt), current.base, current.olderRuns], [['3', '4'], 'bbbbbbb2ffff', 2]);
+  // Runs without a base (older CI setups) are all used.
+  const legacy = currentCandidateRuns([{ startedAt: '1' }, { startedAt: '2' }]);
+  assert.deepEqual([legacy.runs.length, legacy.base, legacy.olderRuns], [2, null, 0]);
+});
+
+test('merge-base baseline: a regression inherited from main is not blamed on the issue', () => {
+  // main@m1: test "a" passes. Another issue breaks "a" in main@m2. Our issue merges m2.
+  const m1 = run('2026-11-01', [ex('a', 'passed')]);
+  const m2 = run('2026-11-03', [ex('a', 'failed')]);
+  const entries = [{ ...entry(m1.startedAt, '1111111'), run: m1 }, { ...entry(m2.startedAt, '2222222'), run: m2 }];
+  const issueRuns = [
+    { ...run('2026-11-02', [ex('a', 'passed', 3)]), base: '1111111' },
+    { ...run('2026-11-04', [ex('a', 'failed', 3)]), base: '2222222' },
+  ];
+  const current = currentCandidateRuns(issueRuns);
+  const chosen = chooseBaseline(entries, current.runs, current.base);
+  const result = compareRuns({ baselineRuns: chosen.entries.map((e) => e.run), candidateRuns: current.runs });
+  assert.equal(chosen.match, 'base');
+  assert.equal(result.tests[0].verdict, 'unchanged'); // failing on both sides
+  assert.equal(result.introducedCount, 0);
 });
 
 test('compareRuns: the demo case (one injected flaky test on the issue branch)', () => {

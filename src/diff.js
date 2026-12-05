@@ -6,6 +6,8 @@
 // A status of 'flaky' means the test both failed and passed within that run (a retry pass,
 // or mixed results across --repeat-each copies); 'failed' means every attempt failed.
 
+import { sameCommit } from './runmeta.js';
+
 export const BASELINE_WINDOW = 10; // how many baseline runs to compare against
 export const MIN_EVIDENCE = 3; // fewer candidate attempts than this = "low evidence"
 
@@ -41,6 +43,8 @@ export function summarizeTest(executions) {
   return { state, runs: ran.length, attempts };
 }
 
+const byTime = (a, b) => String(a.startedAt).localeCompare(String(b.startedAt));
+
 /** Map of testId -> list of executions across the given runs. */
 function groupByTest(runs) {
   const byTest = new Map();
@@ -68,29 +72,52 @@ export function verdictFor(baseline, candidate) {
 }
 
 /**
- * Choose baseline runs: the newest BASELINE_WINDOW baseline runs that started before the
- * issue's first run. If there are none (e.g. the baseline was posted later), fall back to
- * the newest baseline runs overall and say so, so the panel can show that caveat.
+ * The issue's runs that describe the branch as it is now. When CI sends `base` (the commit the
+ * branch is based on), only runs on the newest run's base count: after the branch merges the
+ * default branch again, older runs were testing different starting code. Runs without a base
+ * (older CI setups) are all used, as before.
+ * Returns { runs, base, olderRuns } where olderRuns counts the runs left out.
  */
-export function pickBaselineRuns(baselineRuns, candidateRuns) {
-  const byTime = (a, b) => String(a.startedAt).localeCompare(String(b.startedAt));
-  const sorted = [...baselineRuns].sort(byTime);
-  const firstCandidate = [...candidateRuns].sort(byTime)[0];
-  const before = firstCandidate
-    ? sorted.filter((r) => String(r.startedAt) < String(firstCandidate.startedAt))
-    : sorted;
-  if (before.length > 0) return { runs: before.slice(-BASELINE_WINDOW), fallback: false };
-  return { runs: sorted.slice(-BASELINE_WINDOW), fallback: sorted.length > 0 };
+export function currentCandidateRuns(candidateRuns) {
+  const sorted = [...candidateRuns].sort(byTime);
+  const latest = sorted.at(-1);
+  if (!latest || !latest.base) return { runs: sorted, base: null, olderRuns: 0 };
+  const runs = sorted.filter((r) => sameCommit(r.base, latest.base));
+  return { runs, base: latest.base, olderRuns: sorted.length - runs.length };
 }
 
 /**
- * Compare an issue's runs against the baseline.
+ * Choose which baseline runs to compare with. `entries` are baseline index entries of one repo:
+ * { runKey, commit, startedAt }.
+ *  match 'base'  : the branch's base commit was tested on the default branch. Use only the runs
+ *                  of that commit. Older runs are left out on purpose: they may predate a change
+ *                  that another issue merged before the base, and mixing them in would make a
+ *                  failure inherited from the default branch look like this issue's regression.
+ *  match 'time'  : no run of that commit (or no base sent). Use the newest runs that started
+ *                  before the issue's first current run.
+ *  match 'newest': nothing before the issue either. Use the newest runs and flag it (fallback).
+ *  match 'none'  : no baseline runs at all.
+ */
+export function chooseBaseline(entries, candidateRuns, base) {
+  const sorted = [...entries].sort(byTime);
+  if (sorted.length === 0) return { entries: [], match: 'none', fallback: false };
+  if (base) {
+    const atBase = sorted.filter((e) => sameCommit(e.commit, base));
+    if (atBase.length > 0) return { entries: atBase.slice(-BASELINE_WINDOW), match: 'base', fallback: false };
+  }
+  const first = [...candidateRuns].sort(byTime)[0];
+  const before = first ? sorted.filter((e) => String(e.startedAt) < String(first.startedAt)) : sorted;
+  if (before.length > 0) return { entries: before.slice(-BASELINE_WINDOW), match: 'time', fallback: false };
+  return { entries: sorted.slice(-BASELINE_WINDOW), match: 'newest', fallback: true };
+}
+
+/**
+ * Compare an issue's runs against already chosen baseline runs (see chooseBaseline).
  * Returns one row per test that ran on the change, plus totals per verdict.
  * `titles` maps testId -> { title, file } (from the per-test stats) for display.
  */
 export function compareRuns({ baselineRuns, candidateRuns, titles = new Map() }) {
-  const picked = pickBaselineRuns(baselineRuns, candidateRuns);
-  const baseByTest = groupByTest(picked.runs);
+  const baseByTest = groupByTest(baselineRuns);
   const candByTest = groupByTest(candidateRuns);
 
   const tests = [];
@@ -120,8 +147,7 @@ export function compareRuns({ baselineRuns, candidateRuns, titles = new Map() })
   for (const t of tests) totals[t.verdict] += 1;
 
   return {
-    baselineRuns: picked.runs.length,
-    baselineFallback: picked.fallback,
+    baselineRuns: baselineRuns.length,
     candidateRuns: candidateRuns.length,
     introducedCount: tests.filter((t) => t.introduced).length,
     totals,

@@ -3,9 +3,10 @@
 //
 // Storage layout (Forge KVS; keys sort lexicographically, so prefixes work as indexes):
 //   run:<project>:<startedAt>:<runId>          the run with compact per-test results
-//   runidx:<project>:<issueKey>:<startedAt>:<runId>  -> run key   (runs of one issue)
-//   base:<project>:<startedAt>:<runId>         -> run key          (baseline runs)
+//   runidx:<project>:<issueKey>:<startedAt>:<runId>  -> run key   (runs of one issue, any repo)
+//   base:<project>:<repo>:<startedAt>:<runId>  -> { runKey, commit } (baseline runs of one repo)
 //   test:<project>:<testId>                    rolling stats + title for one test
+// <repo> is the repo slug ("owner#name", or "default" when CI sends no repo).
 //
 // Every function returns `{ outcome, ...details }`. `outcome` is one of the static response
 // keys declared for the web trigger in manifest.yml; details only go to the logs.
@@ -15,6 +16,7 @@ import { parsePlaywrightReport } from './parsers/playwright';
 import { updateStats } from './stats';
 import {
   PROJECT_KEY_PATTERN, cleanText, resolveIssueKey, isBaselineRun, compactExecution, chunk,
+  cleanRepo, cleanBase, repoSlug, scopeTestId,
 } from './runmeta';
 
 const MAX_EXECUTIONS_PER_RUN = 500;
@@ -51,7 +53,7 @@ function makeRunId(projectKey, parsed, commit) {
  * per test, so a large run finishes well inside the web trigger's 55 second limit.
  * Note: read-modify-write without locking; fine for one CI job per project at a time.
  */
-async function updateAllStats(projectKey, executions, startedAt) {
+async function updateAllStats(projectKey, executions, startedAt, repo) {
   for (const group of chunk(executions)) {
     const keys = group.map((e) => `test:${projectKey}:${e.testId}`);
     const existing = await kvs.batchGet(keys.map((key) => ({ key })));
@@ -61,6 +63,7 @@ async function updateAllStats(projectKey, executions, startedAt) {
       const stats = updateStats(byKey.get(keys[i]) || null, execution, startedAt);
       // Keep the latest readable error for the panel; runs only store the signature.
       if (execution.errorMessage) stats.lastErrorMessage = execution.errorMessage;
+      stats.repo = repo;
       return { key: keys[i], value: stats };
     });
     const result = await kvs.batchSet(writes);
@@ -81,6 +84,13 @@ export async function ingestPlaywright({ body, queryParameters }) {
   if (issueResult.error) return { outcome: issueResult.error };
   const { issueKey } = issueResult;
   const baseline = isBaselineRun({ baseline: param(queryParameters, 'baseline'), branch, issueKey });
+  // Which repo the run came from, and the commit its branch is based on (git merge-base).
+  const repoResult = cleanRepo(param(queryParameters, 'repo'));
+  if (repoResult.error) return { outcome: repoResult.error };
+  const { repo } = repoResult;
+  const baseResult = cleanBase(param(queryParameters, 'base'));
+  if (baseResult.error) return { outcome: baseResult.error };
+  const { base } = baseResult;
 
   let report;
   try {
@@ -96,15 +106,19 @@ export async function ingestPlaywright({ body, queryParameters }) {
     return { outcome: 'not-playwright', detail: e.message };
   }
   if (parsed.executions.length > MAX_EXECUTIONS_PER_RUN) return { outcome: 'too-large' };
+  // Same spec file in two repos must not share stats.
+  for (const execution of parsed.executions) execution.testId = scopeTestId(execution.testId, repo);
 
-  const runId = makeRunId(projectKey, parsed, commit);
+  const runId = makeRunId(projectKey, parsed, `${repo}|${commit}`);
   const runKey = `run:${projectKey}:${parsed.startedAt}:${runId}`;
   const run = {
     runId,
     projectKey,
+    repo,
     source: parsed.source,
     branch,
     commit,
+    base,
     issueKey,
     baseline,
     startedAt: parsed.startedAt,
@@ -123,12 +137,14 @@ export async function ingestPlaywright({ body, queryParameters }) {
   // Small index entries let the diff engine read only the runs it needs.
   const indexes = [];
   if (issueKey) indexes.push({ key: `runidx:${projectKey}:${issueKey}:${parsed.startedAt}:${runId}`, value: runKey });
-  if (baseline) indexes.push({ key: `base:${projectKey}:${parsed.startedAt}:${runId}`, value: runKey });
+  if (baseline) {
+    indexes.push({ key: `base:${projectKey}:${repoSlug(repo)}:${parsed.startedAt}:${runId}`, value: { runKey, commit } });
+  }
   if (indexes.length > 0) await kvs.batchSet(indexes);
 
-  await updateAllStats(projectKey, parsed.executions, parsed.startedAt);
+  await updateAllStats(projectKey, parsed.executions, parsed.startedAt, repo);
 
-  return { outcome: 'created', runId, issueKey, baseline, counts: parsed.counts, tests: parsed.executions.length };
+  return { outcome: 'created', runId, repo, base, issueKey, baseline, counts: parsed.counts, tests: parsed.executions.length };
 }
 
 /** List every key under a prefix (100 per page, the KVS maximum). */

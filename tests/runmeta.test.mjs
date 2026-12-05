@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveIssueKey, isBaselineRun, compactExecution, chunk, cleanText } from '../src/runmeta.js';
+import {
+  resolveIssueKey, isBaselineRun, compactExecution, chunk, cleanText,
+  cleanRepo, repoSlug, cleanBase, sameCommit, scopeTestId, DEFAULT_REPO,
+} from '../src/runmeta.js';
 
 test('issue key comes from the branch name', () => {
   assert.deepEqual(resolveIssueKey({ projectKey: 'ESHOP', branch: 'ESHOP-12-fix-cart' }), { issueKey: 'ESHOP-12' });
@@ -41,4 +44,33 @@ test('cleanText trims and caps length', () => {
   assert.equal(cleanText('  main '), 'main');
   assert.equal(cleanText(''), null);
   assert.equal(cleanText('x'.repeat(500)).length, 200);
+});
+
+test('repo parameter: optional, lower-cased, owner/name or name only', () => {
+  assert.deepEqual(cleanRepo(undefined), { repo: DEFAULT_REPO });
+  assert.deepEqual(cleanRepo(' Me/eShop '), { repo: 'me/eshop' });
+  assert.deepEqual(cleanRepo('web-ui'), { repo: 'web-ui' });
+  assert.deepEqual(cleanRepo('a/b/c'), { error: 'bad-repo' });
+  assert.deepEqual(cleanRepo('me/shop:1'), { error: 'bad-repo' });
+  assert.equal(repoSlug('me/eshop'), 'me#eshop'); // storage keys cannot contain "/"
+});
+
+test('base parameter and commit matching', () => {
+  assert.deepEqual(cleanBase(''), { base: null });
+  assert.deepEqual(cleanBase('ABCDEF1'), { base: 'abcdef1' });
+  assert.deepEqual(cleanBase('abc'), { error: 'bad-base' });
+  assert.deepEqual(cleanBase('not-a-sha'), { error: 'bad-base' });
+  assert.equal(sameCommit('abcdef1', 'ABCDEF1234567'), true);
+  assert.equal(sameCommit('abcdef1', 'abcdef2'), false);
+  assert.equal(sameCommit('abc', 'abcdef1'), false); // too short to trust
+  assert.equal(sameCommit(null, 'abcdef1'), false);
+});
+
+test('test ids: plain for the default repo, repo-specific otherwise', () => {
+  assert.equal(scopeTestId('0123456789ab', DEFAULT_REPO), '0123456789ab');
+  const a = scopeTestId('0123456789ab', 'me/api');
+  const b = scopeTestId('0123456789ab', 'me/web');
+  assert.notEqual(a, b);
+  assert.equal(a.length, 12);
+  assert.equal(scopeTestId('0123456789ab', 'me/api'), a); // stable
 });
