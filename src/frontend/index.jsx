@@ -161,11 +161,14 @@ const ClosedPrs = ({ closed }) => (
   <Stack space="space.050">
     <Heading size="xxsmall">Closed without merging (not counted)</Heading>
     {closed.map((c) => (
-      <Inline key={`${c.repo}|${c.pr}`} space="space.100" alignBlock="center">
-        {c.prUrl ? <Link href={c.prUrl} openNewTab>{`PR #${c.pr}`}</Link> : <Text>{`PR #${c.pr}`}</Text>}
+      // Link and count on one line, the title below: keeps the row readable in a narrow panel.
+      <Stack key={`${c.repo}|${c.pr}`} space="space.025">
+        <Inline space="space.100" alignBlock="center">
+          {c.prUrl ? <Link href={c.prUrl} openNewTab>{`PR #${c.pr}`}</Link> : <Text>{`PR #${c.pr}`}</Text>}
+          {c.introducedCount > 0 && <Lozenge>{`had ${c.introducedCount} introduced`}</Lozenge>}
+        </Inline>
         <Text>{`${repoLabel(c.repo)}${c.prTitle ? `: ${c.prTitle}` : ''}`}</Text>
-        {c.introducedCount > 0 && <Lozenge>{`had ${c.introducedCount} introduced`}</Lozenge>}
-      </Inline>
+      </Stack>
     ))}
   </Stack>
 );

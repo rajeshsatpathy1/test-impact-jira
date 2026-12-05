@@ -58,6 +58,64 @@ async function baselineEntries(projectKey, repo, target) {
   }));
 }
 
+/** Key that groups runs: the same repo and pull request (or no PR: pushed-branch runs of a repo). */
+function groupKey(run) {
+  return `${run.repo || DEFAULT_REPO}|${run.pr || ''}`;
+}
+
+/**
+ * Compare one group of runs (same repo and PR) with its target branch:
+ *  - candidate = the group's runs on its current base (see currentCandidateRuns)
+ *  - baseline  = the target branch's runs of that base commit (see chooseBaseline)
+ * Used by the issue panel and by the merge-gate verdict returned to CI.
+ */
+async function compareGroup(projectKey, runs, titles = new Map()) {
+  const current = currentCandidateRuns(runs);
+  const latest = current.runs.at(-1);
+  const repo = latest.repo || DEFAULT_REPO;
+  const target = latest.target || null;
+  const entries = await baselineEntries(projectKey, repo, target);
+  const chosen = chooseBaseline(entries, current.runs, current.base);
+  const baselineRuns = await loadRuns(chosen.entries.map((e) => e.runKey));
+  return {
+    repo,
+    pr: latest.pr || null,
+    prUrl: latest.prUrl || null,
+    prTitle: latest.title || null,
+    branch: latest.branch || null,
+    target,
+    base: current.base,
+    olderRuns: current.olderRuns,
+    baselineMatch: chosen.match,
+    baselineFallback: chosen.fallback,
+    // Commits the target branch has runs for: used to say whether a merged PR's change has
+    // been tested on the target yet.
+    testedCommits: entries.map((e) => e.commit).filter(Boolean),
+    ...compareRuns({ baselineRuns, candidateRuns: current.runs, titles }),
+  };
+}
+
+/**
+ * Merge-gate verdict for a run CI just posted: does its pull request (or pushed branch) make
+ * tests worse than the target branch? The whole group is judged (the PR's runs on its current
+ * base), the same way the issue panel judges it, so CI and Jira never disagree.
+ * Returns { introducedCount } or null for baseline runs, which are not gated.
+ */
+export async function verdictForRun(projectKey, run) {
+  if (run.baseline) return null;
+  let runs = [run];
+  const issueKey = (run.issueKeys || [])[0];
+  if (issueKey) {
+    const index = await listEntries(`runidx:${projectKey}:${issueKey}:`);
+    const loaded = await loadRuns(index.map((e) => e.value));
+    const same = loaded.filter((r) => groupKey(r) === groupKey(run));
+    // The run was stored just before this call; include it even if the read missed it.
+    runs = same.some((r) => r.runId === run.runId) ? same : [...same, run];
+  }
+  const result = await compareGroup(projectKey, runs);
+  return { introducedCount: result.introducedCount, baselineMatch: result.baselineMatch };
+}
+
 /**
  * Compare an issue's runs with their target branch. Runs are grouped by repo and pull request,
  * because one story can span several repos and several PRs (or a PR and its replacement).
@@ -73,37 +131,12 @@ async function issueImpact(projectKey, issueKey, tests) {
 
   const groups = new Map();
   for (const run of allCandidates) {
-    const key = `${run.repo || DEFAULT_REPO}|${run.pr || ''}`;
-    groups.set(key, [...(groups.get(key) || []), run]);
+    groups.set(groupKey(run), [...(groups.get(groupKey(run)) || []), run]);
   }
 
   const titles = new Map(tests.map((t) => [t.testId, { title: t.title, file: t.file }]));
   const results = [];
-  for (const runs of groups.values()) {
-    const current = currentCandidateRuns(runs);
-    const latest = current.runs.at(-1);
-    const repo = latest.repo || DEFAULT_REPO;
-    const target = latest.target || null;
-    const entries = await baselineEntries(projectKey, repo, target);
-    const chosen = chooseBaseline(entries, current.runs, current.base);
-    const baselineRuns = await loadRuns(chosen.entries.map((e) => e.runKey));
-    results.push({
-      repo,
-      pr: latest.pr || null,
-      prUrl: latest.prUrl || null,
-      prTitle: latest.title || null,
-      branch: latest.branch || null,
-      target,
-      base: current.base,
-      olderRuns: current.olderRuns,
-      baselineMatch: chosen.match,
-      baselineFallback: chosen.fallback,
-      // Commits the target branch has runs for: used below to say whether a merged PR's
-      // change has been tested on the target yet.
-      testedCommits: entries.map((e) => e.commit).filter(Boolean),
-      ...compareRuns({ baselineRuns, candidateRuns: current.runs, titles }),
-    });
-  }
+  for (const runs of groups.values()) results.push(await compareGroup(projectKey, runs, titles));
   results.sort((a, b) => a.repo.localeCompare(b.repo) || (a.pr || 0) - (b.pr || 0));
 
   // Pull request lifecycle: closed PRs drop out, merged PRs are marked as landed.

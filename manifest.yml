@@ -20,6 +20,14 @@ modules:
             statusCode: 201
             contentType: application/json
             body: '{"status":"created"}'
+          - key: created-clean
+            statusCode: 201
+            contentType: application/json
+            body: '{"status":"created","verdict":"clean"}'
+          - key: created-introduced
+            statusCode: 201
+            contentType: application/json
+            body: '{"status":"created","verdict":"introduced","detail":"Tests got worse compared with the target branch. See the Test Impact panel on the Jira issue."}'
           - key: pr-updated
             statusCode: 200
             contentType: application/json

@@ -19,6 +19,7 @@ import { timingSafeEqual, createHash } from 'node:crypto';
 import { kvs, WhereConditions } from '@forge/kvs';
 import { parsePlaywrightReport } from './parsers/playwright';
 import { updateStats } from './stats';
+import { verdictForRun } from './queries';
 import {
   PROJECT_KEY_PATTERN, cleanText, isBaselineRun, compactExecution, chunk,
   cleanRepo, cleanBase, repoSlug, scopeTestId, hasTestResults,
@@ -175,7 +176,23 @@ export async function ingestPlaywright({ body, queryParameters }) {
 
   await updateAllStats(projectKey, parsed.executions, parsed.startedAt, repo);
 
-  return { outcome: 'created', runId, repo, base, pr, target, issueKeys, baseline, counts: parsed.counts, tests: parsed.executions.length };
+  // Merge-gate verdict for CI: did this PR (with its other runs on the same base) make tests
+  // worse than the target branch? Both answers are 201 (the report was stored); only the body
+  // differs, so a separate CI gate step can fail on "introduced" without confusing it with an
+  // upload error. If the verdict cannot be worked out, answer plain "created" (no verdict)
+  // rather than guessing "clean".
+  let outcome = 'created';
+  let verdict = null;
+  try {
+    verdict = await verdictForRun(projectKey, run);
+    if (verdict) outcome = verdict.introducedCount > 0 ? 'created-introduced' : 'created-clean';
+  } catch (e) {
+    console.error('Verdict failed', e);
+  }
+
+  return {
+    outcome, runId, repo, base, pr, target, issueKeys, baseline, verdict, counts: parsed.counts, tests: parsed.executions.length,
+  };
 }
 
 /**
