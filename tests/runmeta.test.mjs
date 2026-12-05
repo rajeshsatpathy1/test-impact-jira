@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   resolveIssueKey, isBaselineRun, compactExecution, chunk, cleanText,
-  cleanRepo, repoSlug, cleanBase, sameCommit, scopeTestId, DEFAULT_REPO,
+  cleanRepo, repoSlug, cleanBase, sameCommit, scopeTestId, DEFAULT_REPO, hasTestResults,
 } from '../src/runmeta.js';
 
 test('issue key comes from the branch name', () => {
@@ -73,4 +73,11 @@ test('test ids: plain for the default repo, repo-specific otherwise', () => {
   assert.notEqual(a, b);
   assert.equal(a.length, 12);
   assert.equal(scopeTestId('0123456789ab', 'me/api'), a); // stable
+});
+
+test('a report counts only when at least one test actually ran', () => {
+  assert.equal(hasTestResults([]), false); // webServer timeout: no tests at all
+  assert.equal(hasTestResults([{ status: 'skipped' }, { status: 'skipped' }]), false);
+  assert.equal(hasTestResults([{ status: 'skipped' }, { status: 'failed' }]), true);
+  assert.equal(hasTestResults(undefined), false);
 });

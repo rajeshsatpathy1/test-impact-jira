@@ -16,7 +16,7 @@ import { parsePlaywrightReport } from './parsers/playwright';
 import { updateStats } from './stats';
 import {
   PROJECT_KEY_PATTERN, cleanText, resolveIssueKey, isBaselineRun, compactExecution, chunk,
-  cleanRepo, cleanBase, repoSlug, scopeTestId,
+  cleanRepo, cleanBase, repoSlug, scopeTestId, hasTestResults,
 } from './runmeta';
 
 const MAX_EXECUTIONS_PER_RUN = 500;
@@ -106,6 +106,9 @@ export async function ingestPlaywright({ body, queryParameters }) {
     return { outcome: 'not-playwright', detail: e.message };
   }
   if (parsed.executions.length > MAX_EXECUTIONS_PER_RUN) return { outcome: 'too-large' };
+  // Nothing ran (or everything was skipped): reject it instead of storing a run that would
+  // replace the issue's real results and hide its problems. CI gets a 422 and can retry.
+  if (!hasTestResults(parsed.executions)) return { outcome: 'empty-report', tests: parsed.executions.length };
   // Same spec file in two repos must not share stats.
   for (const execution of parsed.executions) execution.testId = scopeTestId(execution.testId, repo);
 

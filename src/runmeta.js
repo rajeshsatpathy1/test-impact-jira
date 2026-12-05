@@ -116,6 +116,15 @@ export function compactExecution(execution) {
   };
 }
 
+/**
+ * True when a parsed report actually tested something: at least one test that was not skipped.
+ * A report with no results usually means the app under test never started (for example a
+ * Playwright webServer timeout). Storing it would make the panel say "nothing introduced".
+ */
+export function hasTestResults(executions) {
+  return (executions || []).some((e) => e.status !== 'skipped');
+}
+
 /** Split an array into chunks of `size` (KVS batch calls accept at most 25 keys). */
 export function chunk(items, size = 25) {
   const out = [];

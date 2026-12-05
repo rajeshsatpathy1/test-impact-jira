@@ -68,6 +68,10 @@ modules:
             statusCode: 422
             contentType: application/json
             body: '{"error":"Not a Playwright JSON report (expected top-level suites and stats)."}'
+          - key: empty-report
+            statusCode: 422
+            contentType: application/json
+            body: '{"error":"The report has no test results (nothing ran, or every test was skipped). Nothing was stored; check that the app under test started."}'
           - key: error
             statusCode: 500
             contentType: application/json
