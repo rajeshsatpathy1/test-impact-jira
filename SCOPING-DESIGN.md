@@ -160,6 +160,41 @@ GitHub's `pull_request` event tests a merge commit: the PR's changes on top of t
 - Baseline runs are indexed per branch. A run with `target` compares with that branch's baseline runs; without `target`, with the default baseline branches as before.
 - On the panel, runs are grouped by repo and PR; runs without a PR (push-based CI) form their own group per repo, as before.
 
+### Merge gate (D3): why not just "tests must pass"?
+The gate is optional in the design: a team turns it on by making `test-impact-gate` a required status check on its target branch. On the eShop fork this is set on `main` (checked 2026-12-06: the only required check is `test-impact-gate`, from GitHub Actions; admins can bypass; PR #1 shows as blocked).
+
+**What it changes compared with a plain "all tests pass" check:**
+
+| Situation | Plain check | `test-impact-gate` |
+|---|---|---|
+| `main` is green, the PR breaks a test | blocks | blocks (regression) |
+| A test already fails on `main`, the PR doesn't touch it | blocks every PR until someone fixes `main` | passes (unchanged) |
+| A test is flaky on `main` | blocks at random | passes unless it got worse |
+| The PR makes a stable test fail 1 of 3 times | can pass if a retry passes | blocks (newly-flaky) |
+| The PR fixes a broken test | nothing special | shown as fixed on the Jira issue |
+| No baseline run for the base commit | same | falls back to time or newest; with no baseline at all, every failure counts as new-failing, so it acts like the plain check |
+
+**Where the argument is weak (checked, not assumed):**
+- **It only helps when `main` isn't green.** On a healthy `main` the gate gives the same answer as a plain check, and it adds an outside service to the merge path. PR #1 was this case: `main` was green, and both `test-and-report` and the gate failed. PR #2 shows the difference (verified 2026-12-07):
+  - `main` at `9279893` has a test broken on purpose (`[injected-broken-on-main]`), and that commit's baseline run stores it as failing.
+  - PR #2 only adds a comment. Its upload got `{"status":"created","verdict":"clean"}`, with the broken test failing 3 of 3.
+  - On GitHub, `test-and-report` failed and `test-impact-gate` passed, so the PR is mergeable (`UNSTABLE`, not `BLOCKED`).
+  - On the Jira panel, PR #2 shows "nothing introduced"; the broken test is listed only under "Needs attention" for the project.
+- **It can be done in CI alone.** One repo can get most of this without the app: a job downloads `main`'s last test-report artifact and compares. The app adds four things that are awkward in plain CI:
+  - finding `main`'s run of the exact base commit, which a CI job has to look up in another workflow, and those artifacts expire;
+  - history across runs, which is needed to call a test flaky;
+  - the same verdict the Jira panel shows;
+  - a story that spans several repos in one view.
+- **Not unique.** Commercial flaky-test tools offer a similar "new failures only" check. They were not compared in this session. The part that stands out is the link to the Jira issue, not the gate itself.
+- **Risks:**
+  - If a test already fails on `main` and the PR breaks it again for a different reason, the gate stays quiet.
+  - Passing PRs past red tests can make a broken `main` normal.
+  - If the app is unreachable, the gate only warns (fails open).
+  - `REPEAT_EACH=3` triples PR test time.
+  - Time and newest fallbacks give weaker baselines, but the gate still judges them.
+
+**Position:** The pitch is "a PR isn't blamed for breakage already on `main`, and the result shows on the story". It is not "replaces CI". Keep `test-and-report` visible but not required, and require only the gate. Possible change: make the gate warn instead of fail when the baseline match isn't `base`.
+
 ## Not covered (later)
 - **Repo A's change breaks repo B at runtime:** B's tests on `main` fail after A deploys. This needs B's runs to record which versions of A's services they ran against, then a lookup from that version to the issue that built it. Jira's Builds API, the next planned item, stores the issue-to-commit link, so it becomes possible after that.
 - **Changes that only go through RabbitMQ events** (Ordering publishes, OrderProcessor and Payment react): only covered if written as `dependsOn` in the map.
