@@ -3,7 +3,7 @@ import ForgeReconciler, {
   Box, Button, DynamicTable, Em, EmptyState, Heading, Inline, Link, Lozenge, Modal, ModalBody, ModalFooter,
   ModalHeader, ModalTitle, ModalTransition, SectionMessage, Spinner, Stack, Text,
 } from '@forge/react';
-import { invoke, requestJira, view } from '@forge/bridge';
+import { invoke, requestJira, rovo, view } from '@forge/bridge';
 import { CreateIssueModal, ViewIssueModal } from '@forge/jira-bridge';
 
 const VERDICT_APPEARANCE = { failing: 'removed', flaky: 'inprogress', stable: 'success' };
@@ -291,6 +291,29 @@ const OwnerModal = ({ test, issueKey, projectKey, onClose, onOwned }) => {
   const [existing, setExisting] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [rovoOn, setRovoOn] = useState(false); // show "Ask Rovo" only where Rovo is turned on
+
+  useEffect(() => {
+    rovo.isEnabled().then(setRovoOn).catch(() => setRovoOn(false));
+  }, []);
+
+  /**
+   * Hand the test to the Test Impact Rovo agent (same app; see rovo:agent in manifest.yml).
+   * The chat opens beside the issue, so the agent's actions get this issue as their context.
+   */
+  const askRovo = async () => {
+    try {
+      await rovo.open({
+        type: 'forge',
+        agentName: 'Test Impact',
+        agentKey: 'test-impact-agent',
+        prompt: `Help me give this failing test an owner. Test id ${test.testId}: "${test.title}".`,
+      });
+      onClose();
+    } catch (e) {
+      setError(e.message || String(e));
+    }
+  };
 
   useEffect(() => {
     invoke('getFailureOwner', { testId: test.testId })
@@ -398,6 +421,7 @@ const OwnerModal = ({ test, issueKey, projectKey, onClose, onOwned }) => {
       </ModalBody>
       <ModalFooter>
         <Button appearance="subtle" onClick={onClose}>Cancel</Button>
+        {rovoOn && <Button isDisabled={busy} onClick={askRovo}>Ask Rovo</Button>}
         {issueKey && <Button isDisabled={!info || busy} onClick={() => own(issueKey)}>{`${issueKey} owns it`}</Button>}
         <Button appearance="primary" isDisabled={!info || busy} onClick={createBug}>Create bug</Button>
       </ModalFooter>
@@ -449,6 +473,9 @@ const App = () => {
 
       {data.impact ? (
         <ImpactSection impact={data.impact} issueKey={data.issueKey} />
+      ) : data.owned.length > 0 ? (
+        // A Bug made with "Create bug" usually has no runs of its own: say what it tracks.
+        <Text>{`This issue owns ${data.owned.length} failing test(s), listed below. When a branch or pull request named after ${data.issueKey} makes them pass, they show here as fixed.`}</Text>
       ) : (
         <Text>{`Nothing linked to this issue yet. Push a branch named after it (for example ${data.issueKey}-short-name) to compare it with the baseline.`}</Text>
       )}

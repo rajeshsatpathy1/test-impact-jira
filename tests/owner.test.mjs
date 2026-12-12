@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { failureStreak, landedBy, originSentence, bugDraft, existingBugJql, ownerKey } from '../src/owner.js';
+import { failureStreak, landedBy, originSentence, bugDraft, existingBugJql, ownerKey, matchTests } from '../src/owner.js';
 
 // Baseline runs of main, oldest first. Test 'abc123ef' passes, then breaks at commit c3.
 const run = (n, status, commit = `c${n}aaaaaaa`) => ({
@@ -80,4 +80,25 @@ test('existingBugJql strips characters that could change the query', () => {
 
 test('ownerKey', () => {
   assert.equal(ownerKey('ESHOP', 'abc123ef'), 'owner:ESHOP:abc123ef');
+});
+
+test('bugDraft adds agent notes, labelled as AI-written', () => {
+  const draft = bugDraft({ test: { title: 'T' }, branch: 'main', streak: null, landed: null, notes: 'Looks like a missing heading.' });
+  const json = JSON.stringify(draft.description);
+  assert.ok(json.includes('Notes from the Test Impact agent (AI, verify before acting):'));
+  assert.ok(json.includes('Looks like a missing heading.'));
+  const plain = JSON.stringify(bugDraft({ test: { title: 'T' }, branch: 'main', streak: null, landed: null }).description);
+  assert.ok(!plain.includes('Notes from'));
+});
+
+test('matchTests finds by id or by every title word, failing first', () => {
+  const tests = [
+    { testId: 'aaaa1111', title: 'Browse Items [injected-flaky]', verdict: 'flaky' },
+    { testId: 'bbbb2222', title: 'Home page shows the seasonal banner', verdict: 'failing' },
+    { testId: 'cccc3333', title: 'Browse Items', verdict: 'stable' },
+  ];
+  assert.deepEqual(matchTests(tests, 'bbbb2222').map((t) => t.testId), ['bbbb2222']);
+  assert.deepEqual(matchTests(tests, 'browse items').map((t) => t.testId), ['aaaa1111', 'cccc3333']);
+  assert.deepEqual(matchTests(tests, 'SEASONAL banner').map((t) => t.testId), ['bbbb2222']);
+  assert.deepEqual(matchTests(tests, '  '), []);
 });

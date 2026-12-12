@@ -89,7 +89,8 @@ const clip = (value, max) => (String(value).length > max ? `${String(value).slic
 /**
  * The Bug draft shown in Jira's create dialog. The person can edit everything before creating.
  * info = { test: { title, file, repo, lastErrorMessage, lastErrorSignature },
- *          branch, streak, landed, sourceIssueKey, runsLink }
+ *          branch, streak, landed, sourceIssueKey, notes }
+ * `notes` is optional free text from the Rovo agent; it is clipped and labelled as AI-written.
  */
 export function bugDraft(info) {
   const { test, branch, streak, landed, sourceIssueKey } = info;
@@ -111,6 +112,12 @@ export function bugDraft(info) {
       text('. Pull requests are not blamed for it, so it needs an owner.')),
     bullet(facts),
   ];
+  // Optional notes written by the Rovo agent (its reading of the failure), marked as such so
+  // readers know which part is the AI's interpretation and which part is recorded data.
+  if (info.notes && String(info.notes).trim()) {
+    content.push(paragraph(text('Notes from the Test Impact agent (AI, verify before acting):')));
+    content.push(paragraph(text(clip(String(info.notes).trim(), 2000))));
+  }
   const error = test.lastErrorMessage || test.lastErrorSignature;
   if (error) {
     content.push(paragraph(text('Latest error:')));
@@ -127,4 +134,21 @@ export function bugDraft(info) {
 export function existingBugJql(projectKey, title) {
   const phrase = String(title).replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
   return `project = "${projectKey}" AND labels = "${BUG_LABEL}" AND statusCategory != Done AND text ~ "\\"${phrase}\\"" ORDER BY created DESC`;
+}
+
+/**
+ * Find tests by what a person (or the Rovo agent) typed: an exact test id, or words from the
+ * title (case ignored, every word must appear). Returns the matching tests, best first:
+ * failing before flaky before stable.
+ */
+export function matchTests(tests, query) {
+  const wanted = String(query || '').trim().toLowerCase();
+  if (!wanted) return [];
+  const exact = tests.filter((t) => t.testId === wanted);
+  if (exact.length > 0) return exact;
+  const words = wanted.split(/\s+/);
+  const rank = { failing: 0, flaky: 1, stable: 2 };
+  return tests
+    .filter((t) => words.every((w) => String(t.title).toLowerCase().includes(w)))
+    .sort((a, b) => (rank[a.verdict] ?? 3) - (rank[b.verdict] ?? 3));
 }

@@ -11,7 +11,7 @@ const STATUS_MAP = {
   skipped: 'skipped',
 };
 
-const MAX_MESSAGE_LENGTH = 300;
+const MAX_MESSAGE_LENGTH = 500;
 
 /** Short, stable hash helper. */
 function shortHash(text, length = 12) {
@@ -45,6 +45,19 @@ export function normalizeErrorMessage(message) {
     .replace(/\d+(\.\d+)?/g, 'N')
     .replace(/"[^"]*"|'[^']*'/g, '<str>')
     .slice(0, 500);
+}
+
+/**
+ * The error as people read it: colour codes and Playwright's "Call log" lines removed, first
+ * four lines kept. Unlike normalizeErrorMessage, numbers and names stay as they were, so a Bug
+ * description shows "Timed out 2000ms waiting for ..." rather than "Timed out Nms ...".
+ */
+export function readableErrorMessage(message) {
+  const lines = stripAnsi(String(message || ''))
+    .split('\n')
+    .map((line) => line.trimEnd())
+    .filter((line) => line.trim() && !/^\s*call log:?$/i.test(line) && !/^\s*-\s*(waiting|navigat)/i.test(line));
+  return lines.slice(0, 4).join('\n').slice(0, MAX_MESSAGE_LENGTH);
 }
 
 /** Signature = hash of the normalized message plus the source file the error points at. */
@@ -107,7 +120,7 @@ export function parsePlaywrightReport(report) {
         retries: Math.max(0, results.length - 1),
         durationMs: Math.round(results.reduce((sum, r) => sum + (r.duration || 0), 0)),
         errorSignature: errorSignature(error),
-        errorMessage: error ? normalizeErrorMessage(error.message).slice(0, MAX_MESSAGE_LENGTH) : null,
+        errorMessage: error ? readableErrorMessage(error.message || error.value) : null,
       });
     }
   });

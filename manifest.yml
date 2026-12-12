@@ -96,14 +96,96 @@ modules:
             statusCode: 500
             contentType: application/json
             body: '{"error":"Internal error while storing the report. See forge logs."}'
+  # Rovo agent (piece F3): explains failing tests and gives them an owner (a Bug).
+  # The prompt lives in resources/agent/prompt.txt to keep the manifest small.
+  rovo:agent:
+    - key: test-impact-agent
+      name: Test Impact
+      description: Explains failing and flaky tests reported by CI, finds where a failure started, and helps file a Bug that owns it.
+      prompt: resource:agent-resource;prompt.txt
+      conversationStarters:
+        - What tests are failing?
+        - Which failures have no owner?
+        - Help me file a Bug for a failing test
+      actions:
+        - list-failing-tests
+        - get-test-failure
+        - create-bug-for-test
+  action:
+    - key: list-failing-tests
+      name: List failing tests
+      function: listFailingTests
+      actionVerb: GET
+      description: Lists the failing and flaky tests of the Jira project the user is viewing, with the issue that owns each one (or none).
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Only needed when the user is not viewing a Jira issue. A Jira issue key like ESHOP-1; its project is used.
+    - key: get-test-failure
+      name: Get test failure details
+      function: getTestFailure
+      actionVerb: GET
+      description: Returns everything known about one failing or flaky test - where the failure started on the target branch, the suspected pull request, the latest error, its owner, open Bugs that may already track it, and other tests failing with the same error.
+      inputs:
+        test:
+          title: Test
+          type: string
+          required: true
+          description: The test id from list-failing-tests, or words from the test title.
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Only needed when the user is not viewing a Jira issue. A Jira issue key like ESHOP-1.
+    - key: create-bug-for-test
+      name: Create Bug for failing test
+      function: createBugForTestAction
+      actionVerb: CREATE
+      description: Creates a Bug for a failing test, links it to the issue the user is viewing, and makes it the test's owner. Only call after showing the draft and getting the user's confirmation.
+      inputs:
+        test:
+          title: Test
+          type: string
+          required: true
+          description: The test id from get-test-failure.
+        summary:
+          title: Summary
+          type: string
+          required: false
+          description: The Bug summary the user agreed to (under 120 characters).
+        notes:
+          title: Notes
+          type: string
+          required: false
+          description: 2 to 5 sentences with the agent's reading of the failure. Added to the Bug marked as AI-written.
+        confirmed:
+          title: Confirmed
+          type: boolean
+          required: true
+          description: True only when the user said yes to creating this Bug in this conversation.
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Only needed when the user is not viewing a Jira issue. A Jira issue key like ESHOP-1.
   function:
     - key: resolver
       handler: index.handler
     - key: ingest
       handler: webtrigger.handler
+    - key: listFailingTests
+      handler: index.listFailingTests
+    - key: getTestFailure
+      handler: index.getTestFailure
+    - key: createBugForTestAction
+      handler: index.createBugForTestAction
 resources:
   - key: main
     path: src/frontend/index.jsx
+  - key: agent-resource
+    path: resources/agent
 permissions:
   scopes:
     - storage:app

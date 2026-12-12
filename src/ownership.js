@@ -3,7 +3,10 @@
 import api, { route } from '@forge/api';
 import { kvs, WhereConditions } from '@forge/kvs';
 import { chunk, repoSlug, DEFAULT_REPO } from './runmeta';
-import { failureStreak, landedBy, originSentence, bugDraft, existingBugJql, ownerKey, TEST_ID_PATTERN } from './owner';
+import { verdictFor } from './stats';
+import {
+  failureStreak, landedBy, originSentence, bugDraft, existingBugJql, ownerKey, TEST_ID_PATTERN, BUG_LABEL,
+} from './owner';
 
 const HISTORY_RUNS = 30; // baseline runs read to find where a failure started
 
@@ -120,4 +123,92 @@ export async function recordFailureOwner({ projectKey, issueKey, testId, ownerIs
   const record = { issueKey: issue.key, issueId: issue.id, linkedFrom: issueKey || null, createdAt: new Date().toISOString() };
   await kvs.set(ownerKey(projectKey, testId), record);
   return { owner: record };
+}
+
+/**
+ * Every test of a project with its plain verdict (failing, flaky, stable) and owner, for the
+ * Rovo agent's "what is failing?" question. Error text is cut short to keep answers small.
+ */
+export async function listTests(projectKey) {
+  const [entries, owners] = await Promise.all([listEntries(`test:${projectKey}:`, 1000), listOwners(projectKey)]);
+  return entries.map(({ value: t }) => ({
+    testId: t.testId,
+    title: t.title,
+    file: t.file || null,
+    repo: t.repo || DEFAULT_REPO,
+    verdict: verdictFor(t),
+    flakeScore: t.flakeScore || 0,
+    runs: t.runs,
+    lastErrorSignature: t.lastErrorSignature ? String(t.lastErrorSignature).slice(0, 300) : null,
+    owner: owners.has(t.testId) ? owners.get(t.testId).issueKey : null,
+  }));
+}
+
+/** Open Bugs that may already track a test, searched as the current user (JQL from owner.js). */
+export async function searchExistingBugs(jql) {
+  const response = await api.asUser().requestJira(route`/rest/api/3/search/jql`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jql, fields: ['summary', 'status'], maxResults: 5 }),
+  });
+  if (!response.ok) return [];
+  const data = await response.json();
+  return (data.issues || []).map((i) => ({ key: i.key, summary: i.fields.summary, status: i.fields.status && i.fields.status.name }));
+}
+
+/** The project's Bug issue type id (or Task when there is no Bug type), read as the user. */
+async function bugTypeIdAsUser(projectKey) {
+  const response = await api.asUser().requestJira(route`/rest/api/3/issue/createmeta/${projectKey}/issuetypes?maxResults=50`);
+  if (!response.ok) return null;
+  const data = await response.json();
+  const types = data.issueTypes || data.values || [];
+  const pick = types.find((t) => t.name === 'Bug') || types.find((t) => t.name === 'Task') || types.find((t) => !t.subtask);
+  return pick ? pick.id : null;
+}
+
+/**
+ * Create a Bug for a failing test as the current user (used by the Rovo agent after the user
+ * confirms), link it to the issue the user is on, and store it as the test's owner.
+ * Refuses when the test already has an owner, so the agent cannot file duplicates.
+ */
+export async function createBugForTest({ projectKey, issueKey, testId, summary, notes }) {
+  const info = await getFailureOwner({ projectKey, issueKey, testId });
+  if (info.error) return info;
+  if (info.owner) return { error: 'already-owned', owner: info.owner.issueKey };
+
+  const issueTypeId = await bugTypeIdAsUser(projectKey);
+  if (!issueTypeId) return { error: 'no-issue-type' };
+  const draft = bugDraft({
+    test: info.test, branch: info.branch, streak: info.streak, landed: info.landed, sourceIssueKey: issueKey, notes,
+  });
+  const cleanSummary = String(summary || '').replace(/\s+/g, ' ').trim().slice(0, 255);
+  const created = await api.asUser().requestJira(route`/rest/api/3/issue`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      fields: {
+        project: { key: projectKey },
+        issuetype: { id: issueTypeId },
+        summary: cleanSummary || draft.summary,
+        description: draft.description,
+        labels: [BUG_LABEL],
+      },
+    }),
+  });
+  if (!created.ok) return { error: 'create-failed', status: created.status };
+  const bug = await created.json();
+
+  // Relate the new Bug to the issue the user is on. A failed link does not undo the Bug.
+  let linked = false;
+  if (issueKey) {
+    const link = await api.asUser().requestJira(route`/rest/api/3/issueLink`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: { name: 'Relates' }, inwardIssue: { key: issueKey }, outwardIssue: { key: bug.key } }),
+    });
+    linked = link.ok;
+  }
+  const record = { issueKey: bug.key, issueId: bug.id, linkedFrom: issueKey || null, createdAt: new Date().toISOString(), via: 'rovo' };
+  await kvs.set(ownerKey(projectKey, testId), record);
+  return { created: bug.key, linkedTo: linked ? issueKey : null };
 }
