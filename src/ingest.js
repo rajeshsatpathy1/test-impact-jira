@@ -10,6 +10,7 @@
 //                                                 (baseline runs of one branch of one repo)
 //   test:<project>:<testId>                    rolling stats + title for one test
 //   pr:<project>:<repo>:<pr>                   { state, mergeCommit, updatedAt } (PR lifecycle)
+//   owner:<project>:<testId>                   { issueKey, issueId, linkedFrom, createdAt } (who owns a failure)
 // <repo> is the repo slug ("owner#name", or "default" when CI sends no repo); <branch> is the
 // branch slug ("release/2.3" -> "release#2.3").
 //
@@ -242,7 +243,7 @@ export async function resetProject({ queryParameters }) {
   if (!projectKey || !PROJECT_KEY_PATTERN.test(projectKey)) return { outcome: 'bad-project' };
 
   let deleted = 0;
-  for (const prefix of ['run:', 'runidx:', 'base:', 'test:', 'pr:']) {
+  for (const prefix of ['run:', 'runidx:', 'base:', 'test:', 'pr:', 'owner:']) {
     const keys = await listKeys(`${prefix}${projectKey}:`);
     for (const group of chunk(keys)) {
       await kvs.batchDelete(group.map((key) => ({ key })));

@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
-  Box, DynamicTable, Em, EmptyState, Heading, Inline, Link, Lozenge, SectionMessage, Spinner, Stack, Text,
+  Box, Button, DynamicTable, Em, EmptyState, Heading, Inline, Link, Lozenge, Modal, ModalBody, ModalFooter,
+  ModalHeader, ModalTitle, ModalTransition, SectionMessage, Spinner, Stack, Text,
 } from '@forge/react';
-import { invoke } from '@forge/bridge';
+import { invoke, requestJira, view } from '@forge/bridge';
+import { CreateIssueModal, ViewIssueModal } from '@forge/jira-bridge';
 
 const VERDICT_APPEARANCE = { failing: 'removed', flaky: 'inprogress', stable: 'success' };
 
@@ -14,6 +16,28 @@ const testHead = {
     { key: 'runs', content: 'Runs', isSortable: true, width: 8 },
   ],
 };
+
+// "Needs attention" also says who owns each failing test (piece F).
+const attentionHead = {
+  cells: [...testHead.cells, { key: 'owner', content: 'Owner', width: 18 }],
+};
+
+/** Open an issue in Jira's own issue modal, without leaving the page. */
+const openIssue = (issueKey) => new ViewIssueModal({ context: { issueKey } }).open();
+
+/** Owner cell: a link to the owning issue, or a button that starts "Create bug". */
+const OwnerCell = ({ test, onOwn }) =>
+  test.owner ? (
+    <Button appearance="link" spacing="none" onClick={() => openIssue(test.owner)}>{test.owner}</Button>
+  ) : (
+    <Button appearance="subtle" spacing="compact" onClick={() => onOwn(test)}>Create bug</Button>
+  );
+
+const attentionRows = (tests, onOwn) =>
+  testRows(tests).map((row, i) => ({
+    ...row,
+    cells: [...row.cells, { key: 'owner', content: <OwnerCell test={tests[i]} onOwn={onOwn} /> }],
+  }));
 
 const runHead = {
   cells: [
@@ -236,12 +260,159 @@ const runRows = (runs) =>
     ],
   }));
 
-const App = () => {
-  const [data, setData] = useState(null);
+
+/**
+ * Read a Jira REST response; throw a readable error when it failed. requestJira runs as the
+ * current user, so Jira's own permissions decide what they can see, create and link.
+ */
+async function jiraJson(path, options) {
+  const response = await requestJira(path, options);
+  if (!response.ok) throw new Error(`Jira answered ${response.status} for ${path.split('?')[0]}`);
+  return response.status === 204 || response.status === 201 ? null : response.json();
+}
+
+/** The project's "Bug" issue type, or "Task" when the project has no Bug type. */
+async function bugTypeId(projectKey) {
+  const data = await jiraJson(`/rest/api/3/issue/createmeta/${encodeURIComponent(projectKey)}/issuetypes?maxResults=50`);
+  const types = (data && (data.issueTypes || data.values)) || [];
+  const pick = types.find((t) => t.name === 'Bug') || types.find((t) => t.name === 'Task') || types.find((t) => !t.subtask);
+  if (!pick) throw new Error('This project has no issue type a Bug can be created as.');
+  return pick.id;
+}
+
+/**
+ * Give a failing test an owner (design piece F):
+ *  1. show where the failure came from and any open Bug that already tracks it;
+ *  2. "Create bug" opens Jira's own create dialog with a filled-in draft the person can edit;
+ *  3. the chosen or new issue is linked to this issue ("relates to") and remembered as owner.
+ */
+const OwnerModal = ({ test, issueKey, projectKey, onClose, onOwned }) => {
+  const [info, setInfo] = useState(null);
+  const [existing, setExisting] = useState(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    invoke('getOverview').then(setData).catch((e) => setError(String(e)));
+    invoke('getFailureOwner', { testId: test.testId })
+      .then((result) => {
+        if (result.error) throw new Error(`Could not load this test (${result.error}).`);
+        setInfo(result);
+        // Look for open Bugs filed earlier for this test, so nobody files a duplicate.
+        return jiraJson('/rest/api/3/search/jql', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ jql: result.searchJql, fields: ['summary', 'status'], maxResults: 5 }),
+        });
+      })
+      .then((found) => setExisting((found && found.issues) || []))
+      .catch((e) => setError(e.message || String(e)));
+  }, [test.testId]);
+
+  /** Link `owner` (issue key or id) to this issue, then store it as the test's owner. */
+  const own = async (owner) => {
+    setBusy(true);
+    setError(null);
+    try {
+      if (issueKey && owner !== issueKey) {
+        const outward = /^[0-9]+$/.test(owner) ? { id: owner } : { key: owner };
+        await jiraJson('/rest/api/3/issueLink', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: { name: 'Relates' }, inwardIssue: { key: issueKey }, outwardIssue: outward }),
+        });
+      }
+      const result = await invoke('recordFailureOwner', { testId: test.testId, ownerIssue: owner });
+      if (result.error) throw new Error(`The owner was not saved (${result.error}).`);
+      onOwned(result.owner.issueKey);
+    } catch (e) {
+      setError(e.message || String(e));
+      setBusy(false);
+    }
+  };
+
+  /** Open Jira's create dialog (on top of this modal) with the draft filled in. */
+  const createBug = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const context = await view.getContext();
+      const projectId = context.extension && context.extension.project && context.extension.project.id;
+      const issueTypeId = await bugTypeId(projectKey);
+      const modal = new CreateIssueModal({
+        context: {
+          projectId: projectId ? String(projectId) : undefined,
+          issueTypeId,
+          summary: info.draft.summary,
+          description: info.draft.description,
+          labels: info.draft.labels,
+        },
+        onClose: ({ payload }) => {
+          const created = payload && payload[0];
+          if (created && created.issueId) own(String(created.issueId));
+          else setBusy(false); // cancelled: stay in the modal
+        },
+      });
+      await modal.open();
+    } catch (e) {
+      setError(e.message || String(e));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal onClose={onClose} width="medium">
+      <ModalHeader>
+        <ModalTitle>Give this failure an owner</ModalTitle>
+      </ModalHeader>
+      <ModalBody>
+        <Stack space="space.150">
+          <Text><Em>{test.title}</Em></Text>
+          {error && <SectionMessage appearance="error" title="Something went wrong"><Text>{error}</Text></SectionMessage>}
+          {!info && !error && <Spinner label="Looking up this test" />}
+          {info && (
+            <Stack space="space.100">
+              <Text>{info.origin}</Text>
+              {!info.failingOnBaseline && (
+                <SectionMessage appearance="information" title="Not failing on the target branch">
+                  <Text>This failure only shows on changes, so the pull request or issue that shows it probably owns it. Create a Bug only if it is a separate problem.</Text>
+                </SectionMessage>
+              )}
+              {info.owner && <Text>{`Already owned by ${info.owner.issueKey}.`}</Text>}
+              {existing === null && <Spinner label="Looking for Bugs filed earlier" />}
+              {existing && existing.length > 0 && (
+                <Stack space="space.050">
+                  <Heading size="xxsmall">Open Bugs that may already track it</Heading>
+                  {existing.map((issue) => (
+                    <Inline key={issue.key} space="space.100" alignBlock="center">
+                      <Button appearance="link" spacing="none" onClick={() => openIssue(issue.key)}>{issue.key}</Button>
+                      <Text>{issue.fields.summary}</Text>
+                      <Button spacing="compact" isDisabled={busy} onClick={() => own(issue.key)}>Use this one</Button>
+                    </Inline>
+                  ))}
+                </Stack>
+              )}
+              <Text>{`"Create bug" opens Jira's create dialog with a draft you can edit. The new Bug is linked to ${issueKey || 'this issue'} and owns the test from then on.`}</Text>
+            </Stack>
+          )}
+        </Stack>
+      </ModalBody>
+      <ModalFooter>
+        <Button appearance="subtle" onClick={onClose}>Cancel</Button>
+        {issueKey && <Button isDisabled={!info || busy} onClick={() => own(issueKey)}>{`${issueKey} owns it`}</Button>}
+        <Button appearance="primary" isDisabled={!info || busy} onClick={createBug}>Create bug</Button>
+      </ModalFooter>
+    </Modal>
+  );
+};
+
+const App = () => {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const [owning, setOwning] = useState(null); // the test whose "Create bug" modal is open
+
+  const load = () => invoke('getOverview').then(setData).catch((e) => setError(String(e)));
+  useEffect(() => {
+    load();
   }, []);
 
   if (error) {
@@ -282,6 +453,13 @@ const App = () => {
         <Text>{`Nothing linked to this issue yet. Push a branch named after it (for example ${data.issueKey}-short-name) to compare it with the baseline.`}</Text>
       )}
 
+      {data.owned.length > 0 && (
+        <Box>
+          <Heading size="xsmall">Failing tests this issue owns</Heading>
+          <DynamicTable head={testHead} rows={testRows(data.owned)} label="Tests this issue owns" />
+        </Box>
+      )}
+
       {data.linked.length > 0 && (
         <Box>
           <Heading size="xsmall">Tests linked to this issue</Heading>
@@ -292,8 +470,8 @@ const App = () => {
       <Box>
         <Heading size="xsmall">Needs attention</Heading>
         <DynamicTable
-          head={testHead}
-          rows={testRows(data.tests.filter((t) => t.verdict !== 'stable'))}
+          head={attentionHead}
+          rows={attentionRows(data.tests.filter((t) => t.verdict !== 'stable'), setOwning)}
           rowsPerPage={8}
           emptyView={<Text>No flaky or failing tests.</Text>}
           label="Flaky and failing tests"
@@ -304,6 +482,21 @@ const App = () => {
         <Heading size="xsmall">Recent runs</Heading>
         <DynamicTable head={runHead} rows={runRows(data.runs)} label="Recent runs" />
       </Box>
+
+      <ModalTransition>
+        {owning && (
+          <OwnerModal
+            test={owning}
+            issueKey={data.issueKey}
+            projectKey={data.projectKey}
+            onClose={() => setOwning(null)}
+            onOwned={() => {
+              setOwning(null);
+              load();
+            }}
+          />
+        )}
+      </ModalTransition>
     </Stack>
   );
 };

@@ -107,6 +107,11 @@ resources:
 permissions:
   scopes:
     - storage:app
+    # Piece F (give a failure an owner): find Bugs filed earlier, pick the Bug issue type,
+    # check the owning issue (read); link it to the issue the user is on (write).
+    # Calls run as the current user, so Jira's own permissions still apply.
+    - read:jira-work
+    - write:jira-work
 app:
   runtime:
     name: nodejs24.x

@@ -3,6 +3,7 @@ import { kvs, WhereConditions } from '@forge/kvs';
 import { verdictFor } from './stats';
 import { compareRuns, chooseBaseline, currentCandidateRuns, applyPrStates } from './diff';
 import { chunk, repoSlug, branchSlug, sameCommit, DEFAULT_REPO } from './runmeta';
+import { listOwners } from './ownership';
 
 const MAX_ITEMS = 200; // safety cap so a large project cannot blow the response size
 
@@ -203,7 +204,7 @@ async function allTests(projectKey) {
 export async function getOverview({ projectKey, issueKey }) {
   const runs = await recentRuns(projectKey);
   if (runs.length === 0) {
-    return { projectKey, issueKey, runs, tests: [], linked: [], impact: null };
+    return { projectKey, issueKey, runs, tests: [], linked: [], impact: null, owned: [] };
   }
 
   const tests = await allTests(projectKey);
@@ -217,5 +218,11 @@ export async function getOverview({ projectKey, issueKey }) {
   // Per-issue comparison against the baseline.
   const impact = issueKey ? await issueImpact(projectKey, issueKey, tests) : null;
 
-  return { projectKey, issueKey, runs, tests, linked, impact };
+  // Failure ownership (piece F): which issue owns each failing test, so the panel shows
+  // "Owned by ESHOP-7" instead of "Create bug", and an owning issue lists its tests.
+  const ownerMap = await listOwners(projectKey);
+  for (const t of tests) t.owner = ownerMap.has(t.testId) ? ownerMap.get(t.testId).issueKey : null;
+  const owned = issueKey ? tests.filter((t) => t.owner === issueKey) : [];
+
+  return { projectKey, issueKey, runs, tests, linked, impact, owned };
 }
