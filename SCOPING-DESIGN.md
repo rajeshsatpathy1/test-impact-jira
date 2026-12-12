@@ -195,6 +195,149 @@ The gate is optional in the design: a team turns it on by making `test-impact-ga
 
 **Position:** The pitch is "a PR isn't blamed for breakage already on `main`, and the result shows on the story". It is not "replaces CI". Keep `test-and-report` visible but not required, and require only the gate. Possible change: make the gate warn instead of fail when the baseline match isn't `base`.
 
+## Piece E: release readiness page (proposal)
+**Who it's for:** a release planner. They don't read test tables; they ask "which stories in this release are ready to merge or ship, and what is blocking the others?" Today the only view is the issue panel, one story at a time.
+
+### Where it lives in Jira
+| Surface | Module | Role |
+|---|---|---|
+| **Project page**: a "Test Impact" tab in the project's horizontal navigation | `jira:projectPage` (UI Kit, `render: native`) | Main view. URL `/jira/{type}/projects/{key}/apps/{appId}/{envId}`. Subpages are Custom UI only, so in UI Kit it is one page with a picker. |
+| **Searchable fields on each story** | `jira:entityProperty` (issue) | Planners keep working in their own filters, boards and dashboards: `testImpactState = "blocked-own" AND fixVersion = "2.3"`. |
+| Dashboard gadget | `jira:dashboardGadget` | Later. Reads the same summary. |
+| Releases page | not checked | Not verified whether any Forge module can add to the version detail page. The project page takes a fix version instead. |
+
+### What the page shows
+- **Picker:** fix version (unreleased first) or sprint, plus a free JQL box for advanced use. Default: the next unreleased version.
+- **Headline counts:** Ready · Blocked by own change · Weak evidence · Not tested · Landed.
+- **One row per story:** key and summary (link), Jira status, readiness lozenge, repos/PRs (links), introduced count, last run time, reason text ("PR #3 makes 2 tests worse", "compared by time, not by base commit").
+- **Failing on the target branch** (separate box): tests failing in the newest baseline run of each target. They aren't blamed on any story. Later, piece F's "create a Bug" button goes here.
+
+### Readiness rules (per story, from data the panel already computes)
+Rules are checked in this order, and the first one that matches decides the state:
+1. **Not tested:** no runs, or only closed PRs.
+2. **Blocked by own change:** any active group has `introducedCount > 0`.
+3. **Weak evidence:** clean, but some group's `baselineMatch` is `time` or `none`, or `olderRuns` shows the newest runs are on an old base.
+4. **Landed:** every active PR is merged. Sub-label "tested on target" when `landedTested`, else "not yet tested on target".
+5. **Ready:** clean, with at least one PR and every group compared at its base commit.
+
+A story with no linked PR but with pushed-branch runs follows the same rules, using its branch groups.
+
+### Moving parts and how each is handled
+| Part | Finding | Decision |
+|---|---|---|
+| **Which stories are in the release** | `POST /rest/api/3/search/jql` and `GET /rest/api/3/project/{key}/version` both need `read:jira-work` (checked against the API spec). The app has only `storage:app` today. | Add `read:jira-work`. Call with `asUser()` so planners only see issues they're allowed to see. |
+| **Cost of computing readiness** | `issueImpact` reads the run index, runs, baseline entries and PR states for **one** issue. Doing that for 30–100 stories in one resolver call risks the time limit and many KVS reads. | Store a small **summary per issue**, `sum:<p>:<issueKey>` = `{state, introducedCount, prs:[{repo,pr,state,url}], baselineMatch, lastRunAt, reason}`. Recompute it whenever that issue's runs change (ingest, `/pr-event`). The page then makes one JQL call plus `batchGet` reads in batches of 25. |
+| **Summary going stale** | A new baseline on `main` can change a story's verdict without any run of that story (for example, `main` fixes the test). | When a baseline run is stored, mark summaries for that repo and target as stale (`staleSince`). The page shows "stale, recomputing" and recomputes those stories on open, up to a limit, with a "Recompute" button for the rest. |
+| **Searchable fields** | Setting an issue property needs `write:jira-work`. Searchable fields are declared with `jira:entityProperty` (up to 100 values per app, types string, number or date). Writes come from the webtrigger, where there's no user, so they use `asApp()`. | Property `testImpact` = `{state, introduced, prs, lastRun}`. Search aliases: `testImpactState` (string), `testImpactIntroduced` (number), `testImpactLastRun` (date). Written from the same code that writes the summary. Optional; can ship after the page. |
+| **New scopes** | Adding scopes means each site must approve the upgrade (`forge install --upgrade`). | Add both scopes in one release. Before submitting, confirm the app still qualifies as Runs on Atlassian; it only calls Atlassian APIs, so it should. |
+| **Data security policies** | The scope check flags JQL search and issue properties as blockable by an admin's data security policy. | If a call is blocked, the page falls back to "Can't read issues; check app access rules" instead of an empty list. |
+| **Project context** | The project page gets the project key from its context, the same way the panel gets the issue key. | Reuse `getOverview`'s project check. Projects with no runs show the same "nothing linked yet" setup help. |
+| **Versions** | The ESHOP project has no fix versions yet. | Demo setup (for the user): create version `2.3`, put ESHOP-1 and a second story in it. |
+
+### Data flow
+```
+CI upload / pr-event ─► ingest ─► runs + index (as today)
+                                └► recompute sum:<p>:<issue> for each affected issue key
+                                   └► (optional) PUT issue property testImpact (asApp)
+baseline upload ─────► ingest ─► mark sum:* for that repo+target stale
+Project page ─► resolver getReleaseReadiness({projectKey, version|sprint|jql})
+                ├► search/jql (asUser): keys, summary, status, fixVersions
+                ├► batchGet sum:<p>:<key> (25 per batch); recompute missing or stale ones, up to a limit
+                └► failing-on-target box: newest baseline run per repo+target
+```
+
+### Gaps this page does not close
+- **"Ready" covers Playwright results only.** Reviews, other test suites and deploys aren't included. The Builds API push (planned) and JUnit/TRX ingest widen it.
+- **Breakage already on the target branch isn't owned by any story.** The box lists it; piece F (create a Bug for it) gives it an owner.
+- **"Is the target newer than my last run?"** can't be known without asking GitHub for the target's tip. The planner sees `olderRuns` and the last run time instead.
+- **Size:** about 100 stories per version is assumed. Above that, the page loads results a page at a time.
+
+### Build order for E
+| Step | Change | Size |
+|---|---|---|
+| E1 | `sum:` summary written on ingest and pr-event, plus a backfill for existing issues; unit tests for the readiness rules (pure function in `runmeta.js` or `diff.js`) | small |
+| E2 | `jira:projectPage` with version/sprint picker, story table, headline counts, failing-on-target box; `read:jira-work` scope | medium |
+| E3 | Stale marking on baseline runs, recompute on open | small |
+| E4 | `jira:entityProperty` + `write:jira-work`, property written with the summary | small |
+| E5 (later) | Dashboard gadget over the same summaries | small |
+
+## Piece F: give a failure an owner (create or link a Bug) (F1–F3 done, 4.2.0)
+**Problem:** the gate rightly doesn't blame a PR for a test that already fails on the target branch, such as `[injected-broken-on-main]` in the PR #2 demo. But then nobody owns that failure, and a red `main` starts to feel normal. Wherever the app shows such a failure, it should offer one click to give it an owner. This builds on SPEC item 6 (`createFixStory`).
+
+### Where the button shows
+- **Issue panel:** on a test that is failing or flaky on the baseline (the "Needs attention" list, and "unchanged" failures inside a PR group).
+- **Project page (piece E):** the "Failing on the target branch" box.
+- **Rovo chat:** when someone asks "what's failing on main?".
+
+### What the button does
+1. **Check whether a Bug already tracks it.**
+   - First look in KVS: `owner:<p>:<testId>` gives the issue key.
+   - Then a JQL search catches Bugs filed by hand: `labels = test-impact AND text ~ "<test title>"`.
+   - If one is found, show "Tracked by ESHOP-7" and a **Link to this issue** button instead of **Create bug**. This avoids duplicates.
+2. **Create:** open Jira's own create dialog, `CreateIssueModal` from `@forge/jira-bridge`, with fields already filled:
+   - project and the Bug issue type;
+   - summary "Test failing on main: <title>";
+   - label `test-impact`;
+   - a description in Atlassian Document Format: repo, target branch, error signature, the first baseline run where it failed and its commit, how often it failed, and links to the run and the issue the user is on.
+
+   The user can edit the fields and presses Create, so nothing is filed silently.
+3. **Relate:** `onClose` returns the new issue's id.
+   - The app links it to the issue the user is on with `POST /rest/api/3/issueLink`, type "Relates", from the frontend through `requestJira`, so the user's own permissions apply.
+   - It stores `owner:<p>:<testId>` = the Bug key.
+4. **Close the loop:** the test is then also indexed under the Bug, so the Bug's own panel shows it failing. When a PR for the Bug makes it pass, it shows as **fixed** there.
+
+**Who caused it (when we can tell):** find the first baseline run where the test went from passing to failing.
+- If that commit is a recorded PR's `mergeCommit` (from D2), the description says "First failed after PR #n (ESHOP-x) landed", and that issue is offered as the link target.
+- Otherwise it says "first failed at <commit>, pushed without a PR".
+- If the test was already failing when Test Impact first saw it, it just says "failing since first seen".
+
+### Where Rovo helps
+The panel opens Rovo in place with `rovo.open({type: 'forge', agentKey, prompt})` from `@forge/bridge`. This works in all Jira modules, but only for an agent in the same app. `rovo.isEnabled()` decides whether the **Ask Rovo** button shows; the plain **Create bug** button always works.
+
+| Rovo piece | Job |
+|---|---|
+| `rovo:agent` "Test Impact" | Prompt: explain a failure in plain words, decide whether it looks like a real break or a flake (from the pass/fail history), and draft a Bug. **Always ask the user to confirm before creating anything.** |
+| action `get-test-failure` (GET) | Returns history, error signatures, first failing commit, the suspected PR or issue, and any existing Bug. It reads the issue from the action's `context`, not from what the model typed. |
+| action `find-similar-bugs` (GET) | JQL over open Bugs with label `test-impact`, plus other failing tests with the same error signature. The agent groups failures that look like one cause into a single Bug. |
+| action `create-bug-for-test` (TRIGGER) | Creates the issue as the user, adds the link and label, stores the owner. It refuses if an owner already exists. |
+
+What AI adds over the plain button:
+- a readable description and suspected cause taken from the error text and history;
+- grouping several failures with one cause into one Bug;
+- answering "is this new or old?".
+
+What it doesn't change: the facts (first failing commit, owner, verdicts) come from our data, not from the model.
+
+### Moving parts
+| Part | Finding | Decision |
+|---|---|---|
+| Scopes | Linking needs `write:jira-work`, and the JQL check needs `read:jira-work`. Today the app only has `storage:app`. Piece E adds the same two. | Add both once, for E and F. The site must approve the upgrade; that's the user's step. |
+| Create dialog in UI Kit | The `@forge/jira-bridge` page says UI Kit and Custom UI, and lists issue panel and project page as supported, but the `CreateIssueModal` page itself says "Custom UI". | Test in our panel first. Fallback: the Rovo action, or a small form in a `Modal` that creates the issue through `requestJira`. |
+| Bug issue type | The issue type id differs per project. | Look up the project's issue types, prefer "Bug", else "Task". |
+| Runs on Atlassian | `rovo:agent` and `action` aren't on the ineligibility list (remotes, external fetch, dynamic web triggers). `rovo:agentConnector` would need a remote, so we don't use it. | Run `forge eligibility` after deploying. |
+| Agent safety screening | Atlassian may screen Forge agents, and the Acceptable Use Policy applies. | Keep the prompt narrow; writes only after the user confirms. |
+| Codegeist | Rovo agent/action is a $1,500 bonus that stacks with the main prizes (CODEGEIST-CONTEXT). | This gives the agent a real job instead of a chat demo. |
+
+### Demo story (fits the PR #1/#2 setup)
+1. PR #1 is blocked: it introduced a flake.
+2. PR #2 isn't blamed: the broken test already fails on `main`.
+3. On ESHOP-1's panel, the broken test shows **Create bug**. With Rovo on, **Ask Rovo** opens chat with a draft saying "first failed at `10a9c74`, pushed without a PR". The user confirms, and ESHOP-n is created and linked to ESHOP-1.
+4. The ESHOP-n panel shows the test failing. A later fix PR shows it as **fixed**.
+
+### Build order for F
+| Step | Change | Size |
+|---|---|---|
+| F1 (done) | "First bad baseline run" and owner lookup (pure function, unit tests); `owner:` KVS key | small |
+| F2 (done) | Panel button: existing-Bug check, `CreateIssueModal`, link, store owner; scopes shared with E | medium |
+| F3 (done) | `rovo:agent` + 3 actions; **Ask Rovo** button through `rovo.open` | medium |
+| F4 | Same button on the project page box (after E2) | small |
+
+**What testing in Jira showed (2026-12-11/12):**
+- `CreateIssueModal` works from our UI Kit panel, so the fallback form wasn't needed. ESHOP-2 was created from the panel and linked to ESHOP-1.
+- The agent's create step asks for two confirmations: our prompt's question, then Rovo's own "Please review" card for CREATE actions. ESHOP-3 was created that way and then closed.
+- A closed owner Bug kept owning the test. Fixed: an owner Bug in a done status no longer counts.
+- The Bug's opening sentence said "failing on main" even for failures seen only on changes. Fixed.
+
 ## Not covered (later)
 - **Repo A's change breaks repo B at runtime:** B's tests on `main` fail after A deploys. This needs B's runs to record which versions of A's services they ran against, then a lookup from that version to the issue that built it. Jira's Builds API, the next planned item, stores the issue-to-commit link, so it becomes possible after that.
 - **Changes that only go through RabbitMQ events** (Ordering publishes, OrderProcessor and Payment react): only covered if written as `dependsOn` in the map.
