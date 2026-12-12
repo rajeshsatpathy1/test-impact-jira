@@ -108,8 +108,13 @@ export function bugDraft(info) {
   if (sourceIssueKey) facts.push([text('Seen from: '), text(sourceIssueKey)]);
 
   const content = [
-    paragraph(text('Test Impact found this test failing on '), text(where),
-      text('. Pull requests are not blamed for it, so it needs an owner.')),
+    // The opening says what Test Impact actually saw: failing on the target branch (so no pull
+    // request is blamed and it needs an owner), or only on changes (filed on purpose anyway).
+    streak
+      ? paragraph(text('Test Impact found this test failing on '), text(where),
+        text('. Pull requests are not blamed for it, so it needs an owner.'))
+      : paragraph(text('Test Impact found this test failing or flaky on changes, but not on '), text(where),
+        text(' right now. This Bug was filed to track it separately.')),
     bullet(facts),
   ];
   // Optional notes written by the Rovo agent (its reading of the failure), marked as such so

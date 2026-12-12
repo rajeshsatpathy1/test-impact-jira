@@ -71,6 +71,18 @@ async function mergedPrs(projectKey, repo) {
 }
 
 /**
+ * True when the issue is in a "done" status. Read as the current user; when the issue can't be
+ * read (deleted, or the user can't see it) it is treated as done, so a new owner can be set.
+ */
+async function isDoneAsUser(issueKey) {
+  const response = await api.asUser().requestJira(route`/rest/api/3/issue/${issueKey}?fields=status`);
+  if (!response.ok) return true;
+  const issue = await response.json();
+  const category = issue.fields && issue.fields.status && issue.fields.status.statusCategory;
+  return Boolean(category && category.key === 'done');
+}
+
+/**
  * Everything the panel needs to offer "Create bug" for one test:
  *  - owner:   the issue that already owns it (then no Bug is drafted)
  *  - origin:  one sentence on where the failure came from
@@ -83,7 +95,9 @@ export async function getFailureOwner({ projectKey, issueKey, testId }) {
   const test = await kvs.get(`test:${projectKey}:${testId}`);
   if (!test) return { error: 'unknown-test' };
 
-  const owner = await kvs.get(ownerKey(projectKey, testId));
+  const stored = await kvs.get(ownerKey(projectKey, testId));
+  // An owner whose Bug is done no longer owns the failure: offer a new owner instead.
+  const owner = stored && !(await isDoneAsUser(stored.issueKey)) ? stored : null;
   const repo = test.repo || DEFAULT_REPO;
   const { branch, runs } = await latestBaselineHistory(projectKey, repo);
   const streak = failureStreak(runs, testId);
@@ -95,6 +109,7 @@ export async function getFailureOwner({ projectKey, issueKey, testId }) {
   return {
     test: testInfo,
     owner: owner || null,
+    previousOwner: stored && !owner ? stored.issueKey : null,
     branch,
     failingOnBaseline: Boolean(streak),
     streak,
@@ -131,6 +146,7 @@ export async function recordFailureOwner({ projectKey, issueKey, testId, ownerIs
  */
 export async function listTests(projectKey) {
   const [entries, owners] = await Promise.all([listEntries(`test:${projectKey}:`, 1000), listOwners(projectKey)]);
+  const done = await doneIssueKeysAsUser([...owners.values()].map((o) => o.issueKey));
   return entries.map(({ value: t }) => ({
     testId: t.testId,
     title: t.title,
@@ -140,8 +156,24 @@ export async function listTests(projectKey) {
     flakeScore: t.flakeScore || 0,
     runs: t.runs,
     lastErrorSignature: t.lastErrorSignature ? String(t.lastErrorSignature).slice(0, 300) : null,
-    owner: owners.has(t.testId) ? owners.get(t.testId).issueKey : null,
+    // A Bug that is done no longer owns the failure.
+    owner: owners.has(t.testId) && !done.has(owners.get(t.testId).issueKey) ? owners.get(t.testId).issueKey : null,
+    previousOwner: owners.has(t.testId) && done.has(owners.get(t.testId).issueKey) ? owners.get(t.testId).issueKey : null,
   }));
+}
+
+/** Which of these issue keys are in a done status, in one JQL search as the current user. */
+export async function doneIssueKeysAsUser(keys) {
+  const valid = [...new Set(keys)].filter((k) => /^[A-Z][A-Z0-9_]+-[1-9][0-9]*$/.test(String(k))).slice(0, 100);
+  if (valid.length === 0) return new Set();
+  const response = await api.asUser().requestJira(route`/rest/api/3/search/jql`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jql: `key in (${valid.join(',')}) AND statusCategory = Done`, fields: ['status'], maxResults: 100 }),
+  });
+  if (!response.ok) return new Set();
+  const data = await response.json();
+  return new Set((data.issues || []).map((i) => i.key));
 }
 
 /** Open Bugs that may already track a test, searched as the current user (JQL from owner.js). */

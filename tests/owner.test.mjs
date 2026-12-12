@@ -102,3 +102,12 @@ test('matchTests finds by id or by every title word, failing first', () => {
   assert.deepEqual(matchTests(tests, 'SEASONAL banner').map((t) => t.testId), ['bbbb2222']);
   assert.deepEqual(matchTests(tests, '  '), []);
 });
+
+test('bugDraft opening matches what Test Impact saw', () => {
+  const broke = failureStreak([run(1, 'passed'), run(2, 'failed')], 'abc123ef');
+  const onMain = JSON.stringify(bugDraft({ test: { title: 'T' }, branch: 'main', streak: broke, landed: null }).description);
+  assert.ok(onMain.includes('Test Impact found this test failing on '));
+  const onChanges = JSON.stringify(bugDraft({ test: { title: 'T' }, branch: 'main', streak: null, landed: null }).description);
+  assert.ok(onChanges.includes('failing or flaky on changes, but not on '));
+  assert.ok(!onChanges.includes('Pull requests are not blamed'));
+});

@@ -24,6 +24,7 @@ B. Looking into one test (including when the conversation starts with "Help me g
    - what the error probably means, in one or two sentences (your opinion, marked as such);
    - whether it looks like a real break (fails every run) or a flake (verdict flaky, or passes on retry).
 3. If owner is set: say which issue owns it and stop.
+   If previousOwner is set (and owner is not): say that Bug is done but the test still fails, so it may have come back; offer a new Bug and mention the earlier one in the notes.
 4. If existingBugs is not empty: list them and ask whether one of them already covers this failure. If the user picks one, tell them to use "Use this one" in the Test Impact panel to link it (you cannot link existing Bugs yourself).
 5. If sameErrorTests is not empty: say these tests fail with the same error and probably share a cause, so one Bug may cover them.
 6. If failingOnTargetBranch is false: say the failure only shows on changes, so the pull request or issue that shows it probably owns it, and a separate Bug is only needed if it is a different problem.

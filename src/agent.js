@@ -57,8 +57,8 @@ export async function listFailingTests(payload) {
     projectKey: where.projectKey,
     issueKey: where.issueKey,
     count: tests.length,
-    tests: tests.slice(0, 25).map(({ testId, title, verdict, flakeScore, runs, owner, repo }) =>
-      ({ testId, title, verdict, flakeScore, runs, owner, repo })),
+    tests: tests.slice(0, 25).map(({ testId, title, verdict, flakeScore, runs, owner, previousOwner, repo }) =>
+      ({ testId, title, verdict, flakeScore, runs, owner, previousOwner, repo })),
   };
 }
 
@@ -86,6 +86,7 @@ export async function getTestFailure(payload) {
     viewingIssue: where.issueKey,
     test: { ...info.test, verdict: picked.test.verdict, flakeScore: picked.test.flakeScore, runs: picked.test.runs },
     owner: info.owner ? info.owner.issueKey : null,
+    previousOwner: info.previousOwner, // a Bug that owned it but is done, while the test still fails
     branch: info.branch,
     failingOnTargetBranch: info.failingOnBaseline,
     origin: info.origin,

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
-  Box, Button, DynamicTable, Em, EmptyState, Heading, Inline, Link, Lozenge, Modal, ModalBody, ModalFooter,
+  Box, Button, DynamicTable, Em, Strike, EmptyState, Heading, Inline, Link, Lozenge, Modal, ModalBody, ModalFooter,
   ModalHeader, ModalTitle, ModalTransition, SectionMessage, Spinner, Stack, Text,
 } from '@forge/react';
 import { invoke, requestJira, rovo, view } from '@forge/bridge';
@@ -25,18 +25,26 @@ const attentionHead = {
 /** Open an issue in Jira's own issue modal, without leaving the page. */
 const openIssue = (issueKey) => new ViewIssueModal({ context: { issueKey } }).open();
 
-/** Owner cell: a link to the owning issue, or a button that starts "Create bug". */
-const OwnerCell = ({ test, onOwn }) =>
-  test.owner ? (
-    <Button appearance="link" spacing="none" onClick={() => openIssue(test.owner)}>{test.owner}</Button>
-  ) : (
-    <Button appearance="subtle" spacing="compact" onClick={() => onOwn(test)}>Create bug</Button>
+/**
+ * Owner cell: a link to the owning issue, or a button that starts "Create bug". When the
+ * owner's Bug is done but the test still fails, the old Bug is shown and a new owner offered.
+ */
+const OwnerCell = ({ test, onOwn, doneOwners }) => {
+  if (test.owner && !doneOwners.has(test.owner)) {
+    return <Button appearance="link" spacing="none" onClick={() => openIssue(test.owner)}>{test.owner}</Button>;
+  }
+  return (
+    <Inline space="space.050" alignBlock="center">
+      {test.owner && <Button appearance="link" spacing="none" onClick={() => openIssue(test.owner)}><Strike>{test.owner}</Strike></Button>}
+      <Button appearance="subtle" spacing="compact" onClick={() => onOwn(test)}>Create bug</Button>
+    </Inline>
   );
+};
 
-const attentionRows = (tests, onOwn) =>
+const attentionRows = (tests, onOwn, doneOwners) =>
   testRows(tests).map((row, i) => ({
     ...row,
-    cells: [...row.cells, { key: 'owner', content: <OwnerCell test={tests[i]} onOwn={onOwn} /> }],
+    cells: [...row.cells, { key: 'owner', content: <OwnerCell test={tests[i]} onOwn={onOwn} doneOwners={doneOwners} /> }],
   }));
 
 const runHead = {
@@ -433,11 +441,25 @@ const App = () => {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [owning, setOwning] = useState(null); // the test whose "Create bug" modal is open
+  const [doneOwners, setDoneOwners] = useState(new Set()); // owner Bugs that are already done
 
   const load = () => invoke('getOverview').then(setData).catch((e) => setError(String(e)));
   useEffect(() => {
     load();
   }, []);
+
+  // Which owner Bugs are done: asked as the current user, so it also respects who can see them.
+  useEffect(() => {
+    const keys = [...new Set(((data && data.tests) || []).map((t) => t.owner).filter(Boolean))];
+    if (keys.length === 0) return;
+    jiraJson('/rest/api/3/search/jql', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jql: `key in (${keys.join(',')}) AND statusCategory = Done`, fields: ['status'], maxResults: 100 }),
+    })
+      .then((found) => setDoneOwners(new Set(((found && found.issues) || []).map((i) => i.key))))
+      .catch(() => setDoneOwners(new Set()));
+  }, [data]);
 
   if (error) {
     return <SectionMessage appearance="error" title="Could not load test results">{error}</SectionMessage>;
@@ -498,7 +520,7 @@ const App = () => {
         <Heading size="xsmall">Needs attention</Heading>
         <DynamicTable
           head={attentionHead}
-          rows={attentionRows(data.tests.filter((t) => t.verdict !== 'stable'), setOwning)}
+          rows={attentionRows(data.tests.filter((t) => t.verdict !== 'stable'), setOwning, doneOwners)}
           rowsPerPage={8}
           emptyView={<Text>No flaky or failing tests.</Text>}
           label="Flaky and failing tests"
