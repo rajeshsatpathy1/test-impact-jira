@@ -7,6 +7,22 @@ modules:
       render: native
       title: Test Impact
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  # Setup page for Jira admins: this site's upload URL and its own ingest token. Listed under
+  # Apps in Jira settings, and opened by the Configure button in Manage apps.
+  jira:adminPage:
+    - key: test-impact-admin
+      resource: admin
+      resolver:
+        function: admin-resolver
+      render: native
+      title: Test Impact
+    - key: test-impact-configure
+      resource: admin
+      resolver:
+        function: admin-resolver
+      render: native
+      title: Test Impact setup
+      useAsConfig: true
   webtrigger:
     - key: ingest-webtrigger
       function: ingest
@@ -71,7 +87,7 @@ modules:
           - key: unauthorized
             statusCode: 401
             contentType: application/json
-            body: '{"error":"Missing or invalid X-Test-Impact-Token header."}'
+            body: '{"error":"Missing or invalid X-Test-Impact-Token header. A Jira admin makes the token in Jira settings > Apps > Test Impact."}'
           - key: not-found
             statusCode: 404
             contentType: application/json
@@ -173,6 +189,8 @@ modules:
   function:
     - key: resolver
       handler: index.handler
+    - key: admin-resolver
+      handler: index.adminHandler
     - key: ingest
       handler: webtrigger.handler
     - key: listFailingTests
@@ -184,6 +202,8 @@ modules:
 resources:
   - key: main
     path: src/frontend/index.jsx
+  - key: admin
+    path: src/frontend/admin.jsx
   - key: agent-resource
     path: resources/agent
 permissions:

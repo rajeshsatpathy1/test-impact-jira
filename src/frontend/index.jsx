@@ -474,7 +474,7 @@ const App = () => {
           header="Nothing linked to this issue yet"
           description={`No test runs have been reported for project ${data.projectKey}, so there is nothing to compare.`}
         />
-        <Text>{`To connect a repository: add the Test Impact workflow with PROJECT_KEY set to ${data.projectKey}, add the TEST_IMPACT_URL and INGEST_TOKEN secrets, and push a branch named like ${example}.`}</Text>
+        <Text>{`To connect a repository, a Jira admin opens Jira settings > Apps > Test Impact for the upload URL, token and CI step. Use project key ${data.projectKey}, then push a branch named like ${example}.`}</Text>
       </Stack>
     );
   }
