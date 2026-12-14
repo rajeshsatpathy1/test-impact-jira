@@ -58,6 +58,21 @@ Idea sketch: ingest Playwright JSON reports, cluster repeat failures, show them 
 | Week 3 (Dec 13-19) | Rovo agent/action, optional `rovo:mcp`, empty states, clean-install test |
 | Dec 20-22 | Video script and recording, submission text, install link tested from a second account, submit |
 
+## Clean-install test of the install link (2026-12-14)
+How it was tested: the developer had no second mailbox, so the test account was a Gmail `+` alias of the developer's own address. Atlassian treats it as a separate account, and it is not a contributor to the app. That account created a free Cloud Developer Bundle site (Jira and Confluence) and installed the app from the console installation link, the same path a judge takes. The account is also signed in on developer.atlassian.com, which keeps its own session separate from the site.
+
+| Check | Result | Status |
+|---|---|---|
+| Install link as the non-contributor account | Site picker listed only the test site; "Installation successful" after about 1 minute | done |
+| Consent screen | View Jira issue data, Create and manage issues, App Storage scope | done |
+| Setup page (Jira settings > Apps > Test Impact) | Own upload URL, token "Not created", Make token button, CI step | done |
+| Upload with no token | Refused: 401, message tells the admin where to make the token | done |
+| Issue panel on a new issue (KAN-1) | Opens from the issue's apps button; empty state "Nothing linked to this issue yet" with setup hint | done |
+| Rovo agent | The free developer site has no Rovo (no Ask Rovo button, /rovo returns 404); agent verified only on the Rovo-enabled demo site | not verified here |
+| Make token, real upload on the test site | Not done on purpose, so the site stays as a judge first sees it | not done |
+
+Seen during the test: the install page shows the app as "codegeist-app" with a plain letter icon, not "Test Impact". Change the name and icon in the developer console before submitting.
+
 ## Working rules for the assistant
 - The user does interactive and credential steps themselves (`forge login`, API tokens, consent prompts, `forge install`). Never type tokens.
 - Do not register, submit, post or publish anything without the user's explicit go-ahead.
