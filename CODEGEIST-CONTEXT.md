@@ -71,7 +71,7 @@ How it was tested: the developer had no second mailbox, so the test account was 
 | Rovo agent | The free developer site has no Rovo (no Ask Rovo button, /rovo returns 404); agent verified only on the Rovo-enabled demo site | not verified here |
 | Make token, real upload on the test site | Not done on purpose, so the site stays as a judge first sees it | not done |
 
-Seen during the test: the install page shows the app as "codegeist-app" with a plain letter icon, not "Test Impact". Change the name and icon in the developer console before submitting.
+Seen during the test: the install page showed the app as "codegeist-app". Renamed to "Test Impact" in the developer console (Settings > General settings) on 2026-12-14; the install link is unchanged and now shows the new name. Still open: the avatar is a plain letter icon, and the description is empty.
 
 ## Working rules for the assistant
 - The user does interactive and credential steps themselves (`forge login`, API tokens, consent prompts, `forge install`). Never type tokens.
