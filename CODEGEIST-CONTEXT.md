@@ -71,7 +71,7 @@ How it was tested: the developer had no second mailbox, so the test account was 
 | Rovo agent | The free developer site has no Rovo (no Ask Rovo button, /rovo returns 404); agent verified only on the Rovo-enabled demo site | not verified here |
 | Make token, real upload on the test site | Not done on purpose, so the site stays as a judge first sees it | not done |
 
-Seen during the test: the install page showed the app as "codegeist-app". Renamed to "Test Impact" in the developer console (Settings > General settings) on 2026-12-14; the install link is unchanged and now shows the new name. Still open: the avatar is a plain letter icon, and the description is empty.
+Seen during the test: the install page showed the app as "codegeist-app". Renamed to "Test Impact" in the developer console (Settings > General settings) on 2026-12-14; the install link is unchanged and now shows the new name. Avatar (`assets/avatar.png`, bug under a magnifier) and description were set in the console the same day; both show on the console Settings page. The install page does not show the avatar: its image request returns 403 from api.media.atlassian.com, so the spot is blank (not verified whether this clears later). The install page does not show the description at all. A simpler fallback avatar is in `assets/avatar-simple.png` (`scripts/make-avatar.py`).
 
 ## Working rules for the assistant
 - The user does interactive and credential steps themselves (`forge login`, API tokens, consent prompts, `forge install`). Never type tokens.
