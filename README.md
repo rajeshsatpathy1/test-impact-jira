@@ -39,6 +39,8 @@ calls no outside services.
 
 Uploads are refused until a token exists.
 
+To try it without a CI pipeline, [JUDGES.md](JUDGES.md) posts two sample reports with `curl`.
+
 ### Upload API
 
 `POST <upload URL>/<operation>?<parameters>` with header `X-Test-Impact-Token: <token>`.
