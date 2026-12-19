@@ -108,4 +108,28 @@ Forge, with data in Forge storage in the customer's site.
 2. Follow [`JUDGES.md`](https://github.com/rajeshsatpathy1/test-impact-jira/blob/main/JUDGES.md):
    copy the upload URL, make a token, run two `curl` commands that post sample reports, then open the
    issue's Test Impact panel. About 5 minutes; no CI needed.
-3. The Rovo agent needs a site with Rovo; the free developer site has none, so the video shows it.
+3. The Rovo agent (including the release check) needs a site with Rovo; the free developer site has
+   none, so the video shows it there. Everything else in the video works on the free site.
+4. The install link stays live through judging; please report problems on the repository's Issues.
+
+## Bonus prize write-up: Best Agents (Rovo)
+
+The app ships a `rovo:agent` ("Test Impact") with four `action` modules that work on the app's own
+stored test results, all calling Jira as the current user:
+
+- `get-release-status`: "Is Spring sale ready?" Finds the release's issues (fix version, else label)
+  and returns each issue's verdict: made tests worse, red only from failures inherited from the target
+  branch, clean, or untested. The agent turns it into a go/no-go summary and leaves the call to the user.
+- `list-failing-tests` and `get-test-failure`: what is failing, where the failure started, the likely
+  pull request, open Bugs that may already track it, and other tests with the same error.
+- `create-bug-for-test` (`CREATE`): files a Bug only after the user confirms the draft in the chat,
+  links it to the issue they're on and records it as the failure's owner. AI-written notes are marked
+  as such in the Bug.
+
+The agent's facts come only from these actions; its own reading of an error is labelled as an opinion.
+
+## Credits
+
+The demo pipeline runs on a fork of Microsoft's open-source eShop reference app (MIT licence),
+with a few demo tests and a CI workflow added, as a realistic codebase to test.
+Test Impact itself does not include eShop code.

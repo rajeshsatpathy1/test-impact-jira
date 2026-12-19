@@ -74,6 +74,26 @@ How it was tested: the developer had no second mailbox, so the test account was 
 
 Seen during the test: the install page showed the app as "codegeist-app". Renamed to "Test Impact" in the developer console (Settings > General settings) on 2026-12-14; the install link is unchanged and now shows the new name. Avatar (`assets/avatar.png`, bug under a magnifier) and description were set in the console the same day; both show on the console Settings page. The install page does not show the avatar: its image request returns 403 from api.media.atlassian.com, so the spot is blank (not verified whether this clears later). The install page does not show the description at all. A simpler fallback avatar is in `assets/avatar-simple.png` (`scripts/make-avatar.py`).
 
+## Full rules read (2026-12-19)
+
+Read in the browser (Devpost blocks automated fetches). What matters for this entry:
+
+- Deadline 2026-12-22 12:00 pm PT. Drafts can be saved and edited until then; no changes after.
+- No rule about AI-assisted development. IP rule: the submission must be the entrant's original work,
+  solely owned; outside technical help is allowed if the result is the entrant's work product and
+  ideas. Winners are verified for their "role in the creation of the Submission".
+- Open source is allowed if licences are followed and the entry builds on it. eShop is MIT and only
+  the demo codebase; credited in the Devpost draft.
+- The app "must function as depicted in the video": the Rovo parts need a Rovo site, so the judge
+  instructions say so plainly.
+- Video under 5 min, public on YouTube, no third-party trademarks or copyrighted music without
+  permission. Keep logos incidental, no music.
+- Bonus prizes need a write-up: Rovo agent write-up added to DEVPOST-DRAFT.md. One Grand Prize plus
+  one Bonus Prize per submission at most.
+- Judge instructions must cover every configuration step: JUDGES.md.
+- Install link must work for judges (judging 2027-01-05 to 02-03): don't change distribution or
+  break production until then.
+
 ## Working rules for the assistant
 - The user does interactive and credential steps themselves (`forge login`, API tokens, consent prompts, `forge install`). Never type tokens.
 - Do not register, submit, post or publish anything without the user's explicit go-ahead.
@@ -90,7 +110,7 @@ Seen during the test: the install page showed the app as "codegeist-app". Rename
 
 ## Not verified / open
 - Hello World panel not seen on a Jira issue yet.
-- Only the first part of the rules page was read; eligibility (section 3) and anything after the project requirements, including any AI policy, still needs reading.
+- Rules fully read on 2026-12-19 (see "Full rules read").
 - Idea not confirmed by the user.
 - Forge Remote (non-JS backend) and Forge LLM pricing not checked.
 - The Dec 26 open-source warm-up PR goal competes for the same hours; the user has not decided.
