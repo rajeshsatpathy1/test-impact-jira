@@ -20,6 +20,9 @@ calls no outside services.
   pull request that probably caused it, looks for an open Bug that already tracks it, and offers
   **Create bug** with a prefilled draft. The Bug is linked to the issue you're on and owns the
   failure until it's done.
+- **Release check in Rovo.** Ask the Test Impact agent "Is Spring sale ready?" with a fix version or
+  label. It lists each issue in the release: made tests worse, red only because of failures already
+  on the target branch, clean, or not tested yet, and gives an overall call. The go/no-go stays yours.
 - **Rovo agent.** Ask "What tests are failing?" or "Help me file a Bug for a failing test". The agent
   only creates a Bug after you confirm the draft.
 

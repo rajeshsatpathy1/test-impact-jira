@@ -123,11 +123,34 @@ modules:
         - What tests are failing?
         - Which failures have no owner?
         - Help me file a Bug for a failing test
+        - Is this release ready to ship?
       actions:
+        - get-release-status
         - list-failing-tests
         - get-test-failure
         - create-bug-for-test
   action:
+    - key: get-release-status
+      name: Get release status
+      function: getReleaseStatus
+      actionVerb: GET
+      description: For a release (a Jira fix version, or else a label), lists each issue with its test verdict - introduced regressions, failures inherited from the target branch, clean, or no runs - plus counts and an overall readiness.
+      inputs:
+        release:
+          title: Release
+          type: string
+          required: true
+          description: The fix version name (like "Spring sale") or label the user named. Use their exact words.
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Only needed when the user is not in a Jira project. A Jira project key like ESHOP.
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Only needed when the user is not in a Jira project and gave an issue key instead of a project key.
     - key: list-failing-tests
       name: List failing tests
       function: listFailingTests
@@ -199,6 +222,8 @@ modules:
       handler: index.getTestFailure
     - key: createBugForTestAction
       handler: index.createBugForTestAction
+    - key: getReleaseStatus
+      handler: index.getReleaseStatus
 resources:
   - key: main
     path: src/frontend/index.jsx

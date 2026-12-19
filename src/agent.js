@@ -11,8 +11,11 @@ import api, { route } from '@forge/api';
 import { kvs, WhereConditions } from '@forge/kvs';
 import { getFailureOwner, listTests, searchExistingBugs, createBugForTest } from './ownership';
 import { matchTests, TEST_ID_PATTERN } from './owner';
+import { issueImpact } from './queries';
+import { cleanReleaseName, releaseSearches, issueReleaseStatus, releaseSummary, MAX_RELEASE_ISSUES } from './release';
 
 const ISSUE_KEY = /^[A-Z][A-Z0-9_]+-[1-9][0-9]*$/;
+const PROJECT_KEY = /^[A-Z][A-Z0-9_]+$/;
 
 /** Work out which project (and issue) this request is about. */
 async function scope(payload) {
@@ -124,4 +127,89 @@ export async function createBugForTestAction(payload) {
   if (result.error === 'already-owned') return { error: `Not created: ${result.owner} already owns this test.` };
   if (result.error) return { error: `Not created (${result.error}${result.status ? `, Jira answered ${result.status}` : ''}).` };
   return { created: result.created, linkedTo: result.linkedTo, test: picked.test.title };
+}
+
+/**
+ * Which project a release question is about: the one the chat is open in, else a project key the
+ * user typed (read as the user first, so they must be allowed to see it), else an issue key.
+ */
+async function releaseProject(payload) {
+  const jira = (payload && payload.context && payload.context.jira) || {};
+  if (jira.projectKey) return { projectKey: String(jira.projectKey) };
+  const typed = String((payload && payload.projectKey) || '').trim().toUpperCase();
+  if (PROJECT_KEY.test(typed)) {
+    const response = await api.asUser().requestJira(route`/rest/api/3/project/${typed}`);
+    if (!response.ok) return { error: `I can't open project ${typed}: it doesn't exist or you can't see it.` };
+    return { projectKey: typed };
+  }
+  const where = await scope(payload);
+  if (where.error) return { error: 'Tell me the Jira project key (like ESHOP), or open an issue in that project first.' };
+  return { projectKey: where.projectKey };
+}
+
+/** Search issues as the current user. Returns { issues } or { invalid } when Jira rejects the JQL. */
+async function searchIssues(jql) {
+  const response = await api.asUser().requestJira(route`/rest/api/3/search/jql`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jql, fields: ['summary', 'status'], maxResults: MAX_RELEASE_ISSUES + 1 }),
+  });
+  // 400 = the JQL names a fix version that doesn't exist in the project.
+  if (response.status === 400) return { invalid: true };
+  if (!response.ok) return { error: `Jira search failed (${response.status}).` };
+  const body = await response.json();
+  return {
+    issues: (body.issues || []).map((i) => ({
+      key: i.key,
+      summary: i.fields && i.fields.summary,
+      status: i.fields && i.fields.status && i.fields.status.name,
+    })),
+  };
+}
+
+/**
+ * Action get-release-status (GET): for a release (a fix version, or else a label), each issue's
+ * Test Impact verdict - introduced regressions, failures inherited from the target branch, clean,
+ * or no test runs - plus counts and an overall readiness the agent explains.
+ */
+export async function getReleaseStatus(payload) {
+  const release = cleanReleaseName(payload && payload.release);
+  if (!release) return { error: 'Tell me the release: a fix version name (like "Spring sale") or a label.' };
+  const where = await releaseProject(payload);
+  if (where.error) return { error: where.error };
+
+  let found = null;
+  for (const search of releaseSearches(where.projectKey, release)) {
+    const result = await searchIssues(search.jql);
+    if (result.error) return { error: result.error };
+    if (!result.invalid && result.issues.length > 0) {
+      found = { matchedBy: search.matchedBy, issues: result.issues };
+      break;
+    }
+  }
+  if (!found) {
+    return {
+      projectKey: where.projectKey,
+      release,
+      message: `No issues in ${where.projectKey} have the fix version or label "${release}" (or you can't see them).`,
+    };
+  }
+
+  const truncated = found.issues.length > MAX_RELEASE_ISSUES;
+  const issues = found.issues.slice(0, MAX_RELEASE_ISSUES);
+  const tests = await listTests(where.projectKey);
+  const owners = new Map(tests.filter((t) => t.owner).map((t) => [t.testId, t.owner]));
+  const rows = [];
+  for (const issue of issues) {
+    const impact = await issueImpact(where.projectKey, issue.key, tests);
+    rows.push(issueReleaseStatus(issue, impact, owners));
+  }
+  return {
+    projectKey: where.projectKey,
+    release,
+    matchedBy: found.matchedBy,
+    truncated,
+    ...releaseSummary(rows),
+    issues: rows,
+  };
 }

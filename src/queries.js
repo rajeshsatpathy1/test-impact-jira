@@ -125,7 +125,7 @@ export async function verdictForRun(projectKey, run) {
  *  - baseline  = the target branch's runs of that base commit (see chooseBaseline)
  * Only the needed runs are loaded. Returns null when the issue has no runs yet.
  */
-async function issueImpact(projectKey, issueKey, tests) {
+export async function issueImpact(projectKey, issueKey, tests) {
   const candIndex = await listEntries(`runidx:${projectKey}:${issueKey}:`);
   if (candIndex.length === 0) return null;
   const allCandidates = await loadRuns(candIndex.map((e) => e.value));
