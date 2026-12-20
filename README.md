@@ -43,6 +43,7 @@ calls no outside services.
 Uploads are refused until a token exists.
 
 To try it without a CI pipeline, [JUDGES.md](JUDGES.md) posts two sample reports with `curl`.
+[HOW-IT-WORKS.md](HOW-IT-WORKS.md) shows the whole flow, from CI run to merge gate, as a flowchart.
 
 ### Upload API
 
