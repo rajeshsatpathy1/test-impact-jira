@@ -20,7 +20,7 @@ On release day, someone has to decide what ships: a product owner, a release man
 Jira already shows them each issue's builds, and some are red. But red only says *something* failed,
 not whether *this issue* caused it. So the decision waits on an engineer, or gets made on a guess:
 a feature is cut for a failure it inherited, or one ships with a test it made flaky. Research on flaky
-tests finds the biggest cost is lost trust in test results, and teams that stop trusting them end up
+tests finds the worst costs are wasted developer time and lost trust in test results, and teams that stop trusting them end up
 ignoring real failures. We wanted the answer on the Jira issue, in words the person deciding can use.
 
 ## What it does

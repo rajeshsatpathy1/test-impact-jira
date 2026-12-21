@@ -43,16 +43,32 @@ setups, test results are an *input*. Someone non-technical then has to interpret
 
 ## Why it matters (evidence to quote carefully)
 
-- Developers' biggest cost from flaky tests is **lost trust** in test results, ahead of wasted
-  compute ([Gruber & Fraser survey](https://arxiv.org/abs/2203.00483)).
+Recent (used on the video's problem slide):
+
+- Developers spend a **median of 4 hours** working out whether a CI failure is related to their
+  push (77,354 failures, seven Apache projects; Huang et al., May 2026,
+  [arXiv](https://arxiv.org/abs/2605.05564)). This is the exact question Test Impact answers.
+- At Atlassian, about **15% of Jira backend CI failures** are flaky tests, and reruns waste
+  **over 150,000 developer hours a year**; flakiness caused up to 21% of Jira Frontend master
+  build failures ([Atlassian Engineering, Dec 2025](https://www.atlassian.com/blog/atlassian-engineering/taming-test-flakiness-how-we-built-a-scalable-tool-to-detect-and-manage-flaky-tests)).
+- The share of mobile teams seeing any test flakiness grew **from 10% to 26%**, across 10M+
+  builds ([Bitrise Mobile Insights, Nov 2025](https://www.bitrise.io/blog/post/bitrise-mobile-insights-report-defines-new-benchmarks-for-app-velocity-and-performance)).
+  Mobile CI only.
+
+Background (older, still cited):
+
+- In a survey of 335 developers, **wasted developer time and lost trust** in test results were the
+  most severe harms of flaky tests, ahead of wasted compute (Gruber & Fraser, ICST 2022,
+  [arXiv](https://arxiv.org/abs/2203.00483), Table V).
 - Developers who see flaky tests often are more likely to **ignore genuine failures**
   ([Parry et al.](https://eprints.whiterose.ac.uk/id/eprint/230090/1/parry2022a.pdf)). Teams that
   stop trusting the suite end up merging real failures
   ([qualitative study](https://arxiv.org/pdf/2112.04919)).
 - In one industrial case study, flaky tests cost **at least 2.5% of productive developer time**
-  ([TUM](https://mediatum.ub.tum.de/doc/1730194/1730194.pdf)).
+  (Leinen et al., TU Munich, ICST 2024, [paper](https://doi.org/10.1109/ICST60714.2024.00037),
+  [free PDF](https://mediatum.ub.tum.de/doc/1730194/1730194.pdf)).
 - Google found 14% of its large tests flaky over a week
-  ([Google Testing Blog](https://testing.googleblog.com/search/label/John%20Micco)). Playwright
+  ([Google Testing Blog, April 2017](https://testing.googleblog.com/2017/04/where-do-our-flaky-tests-come-from.html)). Playwright
   end-to-end suites are large tests.
 
 I found no study that measures how flakiness affects go/no-go decisions directly. Say "release
