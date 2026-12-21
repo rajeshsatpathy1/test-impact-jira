@@ -8,7 +8,8 @@ has been posted.
 - **Category:** Apps for Software Teams
 - **Bonus prizes:** Rovo agents (`rovo:agent` with four `action` modules)
 - **Installation link:** `<console install link>`
-- **Demo video:** `<YouTube link>`
+- **Demo video:** https://youtu.be/33QJXhG1sLk
+- **Thumbnail (3:2):** `assets/devpost-thumbnail.png` (1200×800, from the app logo)
 - **Repository:** https://github.com/rajeshsatpathy1/test-impact-jira
 - **Built with:** Forge, UI Kit, Forge KVS, web triggers, Rovo, Jira REST API, Playwright, GitHub Actions, JavaScript
 
